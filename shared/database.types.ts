@@ -91,6 +91,8 @@ export type Database = {
           error_category: string | null;
           id: number;
           job_id: string;
+          listing_check_result: string | null;
+          listing_url: string | null;
           outcome: string;
           search_id: string | null;
           source: string;
@@ -100,6 +102,8 @@ export type Database = {
           error_category?: string | null;
           id?: never;
           job_id: string;
+          listing_check_result?: string | null;
+          listing_url?: string | null;
           outcome: string;
           search_id?: string | null;
           source: string;
@@ -109,6 +113,8 @@ export type Database = {
           error_category?: string | null;
           id?: never;
           job_id?: string;
+          listing_check_result?: string | null;
+          listing_url?: string | null;
           outcome?: string;
           search_id?: string | null;
           source?: string;
@@ -414,6 +420,16 @@ export type Database = {
           p_search: string;
           p_source: string;
           p_token: number;
+        };
+        Returns: undefined;
+      };
+      record_listing_validation: {
+        Args: {
+          p_job: string;
+          p_reason: string;
+          p_result: string;
+          p_token: number;
+          p_url: string;
         };
         Returns: undefined;
       };

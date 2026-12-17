@@ -10,6 +10,7 @@ import { parsePropertyHtml } from './parse-property-html.ts';
 import { fetchWithRetry, HttpError } from '../../platform/http-client.ts';
 import { logger, withLogContext } from '../../platform/logger.ts';
 import { sanitizeDiagnostic } from '../../platform/diagnostics.ts';
+import type { InconclusiveReason, ValidationResult } from '../ports.ts';
 
 export interface ProviderConfig {
   name: string;
@@ -111,33 +112,85 @@ export abstract class PropertyProvider {
     });
   }
 
-  async verify(url: string): Promise<{ last_check_result: string }> {
+  async verify(url: string): Promise<ValidationResult> {
+    let attempts = 0;
+    let response: Response;
     try {
-      const $ = await this.getDocument(url);
+      response = await fetchWithRetry(url, {
+        headers: this.requestHeaders,
+        signal: this.signal,
+        onAttempt: (attempt) => attempts = attempt,
+      });
+    } catch (error) {
+      this.signal?.throwIfAborted();
+      const status = error instanceof HttpError ? error.status : undefined;
+      if (status === 404 || status === 410) {
+        return { last_check_result: 'removed', http_status: status, attempts };
+      }
+      let reason: InconclusiveReason;
+      if (status === 403 || status === 429) reason = 'provider_blocked';
+      else if (status !== undefined) reason = 'unexpected_http_status';
+      else if (error instanceof DOMException && error.name === 'TimeoutError') {
+        reason = 'request_timeout';
+      } else if (error instanceof TypeError || error instanceof DOMException) {
+        reason = 'network_error';
+      } else {
+        throw error;
+      }
+      return {
+        last_check_result: 'unknown',
+        reason,
+        error,
+        http_status: status,
+        attempts,
+      };
+    }
+
+    const details = { http_status: response.status, attempts };
+    try {
+      const html = await response.text();
+      const $ = load(html);
+      if (
+        response.headers.get('cf-mitigated') === 'challenge' ||
+        $('#challenge-form, script[src*="/cdn-cgi/challenge-platform/"]').length
+      ) {
+        return {
+          last_check_result: 'unknown',
+          reason: 'provider_blocked',
+          ...details,
+        };
+      }
       const text = $('body').text();
       if (
         /an[uú]ncio (?:foi )?removido|im[oó]vel (?:foi )?removido/i.test(text)
-      ) return { last_check_result: 'removed' };
+      ) return { last_check_result: 'removed', ...details };
       const p = parsePropertyHtml(
-        $.html(),
+        html,
         url,
         this.name === 'DF Imóveis' ? 'dfimoveis' : 'wimoveis',
       );
+      if (!p.title) {
+        return {
+          last_check_result: 'unknown',
+          reason: 'missing_title',
+          ...details,
+        };
+      }
+      if (p.price_cents == null) {
+        return {
+          last_check_result: 'unknown',
+          reason: 'missing_price',
+          ...details,
+        };
+      }
+      return { last_check_result: 'active', ...details };
+    } catch (error) {
+      this.signal?.throwIfAborted();
       return {
-        last_check_result: p.title && p.price_cents != null
-          ? 'active'
-          : 'unknown',
-      };
-    } catch (e) {
-      logger.error('listing.verification_failed', e, {
-        provider_name: this.name,
-        listing_url: url,
-      });
-      return {
-        last_check_result:
-          e instanceof HttpError && [404, 410].includes(e.status)
-            ? 'removed'
-            : 'unknown',
+        last_check_result: 'unknown',
+        reason: 'parsing_error',
+        error,
+        ...details,
       };
     }
   }

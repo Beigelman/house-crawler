@@ -8,7 +8,7 @@ import { logger } from '../platform/logger.ts';
 
 export async function main(kind: CommandKind) {
   try {
-    const config = await loadConfiguration();
+    const config = await loadConfiguration(kind === 'validate');
     const deps = createDependencies(config);
     if (kind === 'worker') {
       await pollWorker(deps);

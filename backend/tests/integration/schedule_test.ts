@@ -106,7 +106,11 @@ Deno.test('SCHED-05 real worker adapter schedules, claims and completes a durabl
     providers: () => ({
       collect: () =>
         Promise.resolve({ properties: [], outcome: 'succeeded', error: null }),
-      verify: () => Promise.resolve({ last_check_result: 'unknown' }),
+      verify: () =>
+        Promise.resolve({
+          last_check_result: 'unknown',
+          reason: 'missing_price',
+        }),
     }),
     sendEmail: () => Promise.resolve({ success: true }),
     shouldStop: () => stopped,

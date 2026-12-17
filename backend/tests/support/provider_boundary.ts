@@ -56,6 +56,16 @@ export async function validationCase(
       sleep: () => Promise.resolve(),
     });
     const [row] = await sql`select * from listings`;
+    const reason = {
+      '404': null,
+      '410': null,
+      removed: null,
+      '403': 'provider_blocked',
+      timeout: 'request_timeout',
+      network: 'network_error',
+      parse: 'missing_price',
+    }[mode];
+    assert.equal(result.state, reason ? 'failed' : 'succeeded');
     assert.equal(
       row.availability,
       ['404', '410', 'removed'].includes(mode) ? 'removed' : 'active',
@@ -64,6 +74,19 @@ export async function validationCase(
       row.last_check_result,
       ['404', '410', 'removed'].includes(mode) ? 'removed' : 'unknown',
     );
+    assert.equal(row.title, item().title);
+    assert.equal(Number(row.price_cents), item().price_cents);
+    assert.equal(Number(row.area_m2), item().area_m2);
+    assert.ok(row.last_checked_at);
+    const [attempt] = await sql`
+      select listing_url, listing_check_result, error_category
+      from crawl_source_runs where job_id = ${result.job_id}
+    `;
+    assert.deepEqual({ ...attempt }, {
+      listing_url: item().url,
+      listing_check_result: row.last_check_result,
+      error_category: reason,
+    });
     assert.equal((await sql`select * from listing_price_history`).length, 1);
     assert.equal((await sql`select * from listing_marks`).length, 1);
     assert.ok(result.job_id);

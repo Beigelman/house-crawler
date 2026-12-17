@@ -13,6 +13,7 @@ type Options = {
   timeoutMs?: number;
   signal?: AbortSignal;
   headers?: HeadersInit;
+  onAttempt?: (attempt: number) => void;
 };
 
 export async function fetchWithRetry(
@@ -23,10 +24,12 @@ export async function fetchWithRetry(
   const sleep = options.sleep ??
     ((ms) => new Promise((r) => setTimeout(r, ms)));
   for (let attempt = 0;; attempt++) {
+    options.signal?.throwIfAborted();
+    options.onAttempt?.(attempt + 1);
+    const timeout = AbortSignal.timeout(
+      options.timeoutMs ?? REQUEST_TIMEOUT_MS,
+    );
     try {
-      const timeout = AbortSignal.timeout(
-        options.timeoutMs ?? REQUEST_TIMEOUT_MS,
-      );
       const signal = options.signal
         ? AbortSignal.any([options.signal, timeout])
         : timeout;
@@ -41,7 +44,10 @@ export async function fetchWithRetry(
       }
       await response.body?.cancel();
       throw new HttpError(response.status);
-    } catch (e) {
+    } catch (error) {
+      const e = timeout.aborted && !(error instanceof HttpError)
+        ? timeout.reason
+        : error;
       if (options.signal?.aborted) {
         logger.error('http.aborted', e, {
           request_url: url,

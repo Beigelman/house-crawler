@@ -1,78 +1,120 @@
 import { logger, withLogContext } from '../../platform/logger.ts';
-import type { CrawlJob, Dependencies } from '../ports.ts';
+import type {
+  CrawlJob,
+  Dependencies,
+  ValidationResult,
+  ValidationSummary,
+} from '../ports.ts';
 import { providerIdForUrl } from '../provider-id.ts';
+
+export const DEFAULT_MAX_UNKNOWN_PERCENT = 10;
+const MIN_PROVIDER_UNKNOWNS = 5;
+
+const defaultParams = {
+  neighborhoods: [],
+  numberOfRooms: [],
+  numberOfSuites: 0,
+  minArea: 0,
+  maxArea: 0,
+  minPrice: 0,
+  maxPrice: 0,
+  hasElevator: false,
+  hasParking: false,
+};
 
 export async function validateProperties(
   run: CrawlJob,
   deps: Dependencies,
   signal: AbortSignal,
-) {
-  let successes = 0;
-  let failures = 0;
-  for (const p of await deps.store.listings()) {
-    if (signal.aborted) throw signal.reason;
-    await withLogContext(
-      {
-        listing_url: p.url,
-        provider: providerIdForUrl(p.url),
-        stage: 'validation',
-      },
-      async () => {
-        logger.info('listing.validation_started');
-        try {
-          const id = providerIdForUrl(p.url);
-          if (!id) {
-            await deps.store.save(
-              run,
-              [{ ...p, last_check_result: 'unknown' }],
-              null,
-            );
-            failures++;
-            logger.warn('listing.provider_unknown', 'Unsupported listing URL');
-            return;
+): Promise<ValidationSummary> {
+  const maxUnknownPercent = deps.validationMaxUnknownPercent ??
+    DEFAULT_MAX_UNKNOWN_PERCENT;
+  const counts = {
+    active: 0,
+    removed: 0,
+    unknown: 0,
+    successes: 0,
+    failures: 0,
+    total: 0,
+  };
+  const byProvider = new Map<string, { unknown: number; total: number }>();
+  const params = run.searches[0]?.params ?? defaultParams;
+
+  try {
+    const listings = await deps.store.listings();
+    counts.total = listings.length;
+    for (const listing of listings) {
+      signal.throwIfAborted();
+      const id = providerIdForUrl(listing.url);
+      const provider = id ?? listing.source ?? 'unsupported';
+      await withLogContext(
+        { listing_url: listing.url, provider, stage: 'validation' },
+        async () => {
+          try {
+            logger.info('listing.validation_started');
+            const result: ValidationResult = id
+              ? await deps.providers(id, params, signal).verify(listing.url)
+              : {
+                last_check_result: 'unknown',
+                reason: 'unsupported_provider',
+                attempts: 0,
+              };
+            signal.throwIfAborted();
+            const outcome = result.last_check_result;
+            if (outcome === 'unknown') {
+              logger.warn(
+                'listing.validation_inconclusive',
+                result.error,
+                result,
+              );
+            }
+
+            await deps.store.recordValidation(run, listing.url, result);
+            counts[outcome]++;
+            if (outcome !== 'unknown') counts.successes++;
+            const group = byProvider.get(provider) ?? { unknown: 0, total: 0 };
+            group.total++;
+            if (outcome === 'unknown') group.unknown++;
+            byProvider.set(provider, group);
+            logger.info('listing.validation_completed', {
+              last_check_result: outcome,
+              http_status: result.http_status,
+              attempts: result.attempts,
+            });
+            await (deps.sleep ??
+              ((ms: number) => new Promise((r) => setTimeout(r, ms))))(1500);
+          } catch (error) {
+            logger.error('listing.validation_failed', error);
+            throw error;
           }
-          const provider = deps.providers(
-            id,
-            run.searches[0]?.params ??
-              {
-                neighborhoods: [],
-                numberOfRooms: [],
-                numberOfSuites: 0,
-                minArea: 0,
-                maxArea: 0,
-                minPrice: 0,
-                maxPrice: 0,
-                hasElevator: false,
-                hasParking: false,
-              },
-            signal,
-          );
-          const result = await provider.verify(p.url);
-          await deps.store.save(run, [{ ...p, ...result }], null);
-          result.last_check_result === 'unknown' ? failures++ : successes++;
-          await deps.store.source(run, {
-            source: id,
-            search_id: null,
-            count: 1,
-            outcome: result.last_check_result === 'unknown'
-              ? 'failed'
-              : 'succeeded',
-            error_category: result.last_check_result === 'unknown'
-              ? 'verification_unknown'
-              : null,
-          });
-          logger.info('listing.validation_completed', {
-            provider: id,
-            ...result,
-          });
-          await (deps.sleep ??
-            ((ms: number) => new Promise((r) => setTimeout(r, ms))))(1500);
-        } catch (e) {
-          logger.error('listing.validation_failed', e);
-          throw e;
-        }
-      },
-    );
+        },
+      );
+    }
+    signal.throwIfAborted();
+  } catch (error) {
+    logger.error('run.validation_aborted', error, { ...counts, failures: 1 });
+    throw error;
   }
-  return { successes, failures, notifications: null };
+
+  const exceedsThreshold = ({ unknown, total }: {
+    unknown: number;
+    total: number;
+  }) => unknown * 100 > total * maxUnknownPercent;
+  const degradedProviders = [...byProvider].filter(([, group]) =>
+    group.unknown >= MIN_PROVIDER_UNKNOWNS && exceedsThreshold(group)
+  ).map(([provider]) => provider);
+
+  const degraded = counts.unknown > 0 &&
+    (counts.successes === 0 || exceedsThreshold(counts) ||
+      degradedProviders.length > 0);
+  return {
+    ...counts,
+    health: degraded
+      ? 'degraded'
+      : counts.unknown
+      ? 'completed_with_warnings'
+      : 'healthy',
+    max_unknown_percent: maxUnknownPercent,
+    degraded_providers: degradedProviders,
+  };
 }

@@ -12,6 +12,7 @@ for (
 ) Deno.env.set(key, value);
 console.log('TEST_WORKER_PID=' + Deno.pid);
 const mode = Deno.env.get('PROPERTY_TEST_MODE') || 'success';
+Deno.env.set('VALIDATOR_MAX_UNKNOWN_PERCENT', mode === 'warning' ? '50' : '10');
 // Existing CLI/browser fixtures exercise manual jobs; the scheduled fixture
 // exercises the production default without an environment override.
 if (mode === 'scheduled') Deno.env.delete('WORKER_SCHEDULE_ENABLED');
@@ -26,7 +27,7 @@ globalThis.fetch = (input, init) => {
   const wi = url.includes('www.wimoveis.com.br');
   if (df || wi) {
     console.log('TEST_PROVIDER_REQUEST');
-    if (mode === 'failed' || mode === 'partial' && df) {
+    if (mode === 'failed' || (mode === 'partial' || mode === 'warning') && df) {
       return Promise.resolve(new Response('', { status: 403 }));
     }
     if (url.includes('/imovel/')) return Promise.resolve(new Response(detail));

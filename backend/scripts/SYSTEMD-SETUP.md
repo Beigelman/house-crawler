@@ -71,6 +71,36 @@ novamente o instalador; depois rode `sudo systemctl restart house-validator.time
 Para mudar a URL de Healthchecks.io, edite `run-house-validator.sh`. Falhas dos
 pings não alteram o código de saída real da validação.
 
+### Saúde da validação
+
+O log `run.completed` informa `active`, `removed`, `unknown`, `successes`
+(ativos + removidos), `failures` (falhas operacionais) e `total`. Uma execução
+inconclusiva dentro do limite mantém o estado `succeeded` e emite
+`health: completed_with_warnings`. O código de saída é 0 e o Healthchecks.io
+recebe o ping de sucesso.
+
+O limite padrão de inconclusivos é **10%**, configurável em `backend/.env` por
+`VALIDATOR_MAX_UNKNOWN_PERCENT` (de 0 a menos de 100). A execução fica degradada
+se o percentual superar o limite no total ou em um provedor com pelo menos
+cinco resultados inconclusivos. Uma execução com anúncios e nenhum resultado
+definitivo sempre falha. Uma base vazia é tratada como execução sem trabalho.
+Execuções degradadas ficam em estado `partial` quando há resultados definitivos
+ou `failed` quando todos são inconclusivos. Falhas operacionais, como erros de
+banco, também encerram a execução com código diferente de zero. O script envia
+o ping `/fail` nesses casos.
+
+Cada resultado inconclusivo preserva os dados do anúncio e a última
+disponibilidade confirmada. A tentativa fica vinculada à URL no histórico
+`crawl_source_runs`, com o motivo em `error_category`. O journal registra
+`listing.validation_inconclusive` com provedor, URL, motivo e, quando houver,
+status HTTP, erro e número de tentativas. O anúncio volta a ser verificado no
+próximo ciclo.
+
+Em uma instalação existente, aplique a migração
+`20261217164341_record_listing_validation.sql` ao Supabase antes de atualizar o
+checkout no servidor. O timer existente usará o novo código na próxima execução
+e o limite pode ser ajustado em `backend/.env` a qualquer momento.
+
 Após reiniciar o Linux, confirme com `systemctl status house-worker.service` e
 `journalctl -b -u house-worker.service`. O host precisa estar ligado, acordado e
 com rede para processar as solicitações.

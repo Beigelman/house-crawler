@@ -52,6 +52,14 @@ export function propertyStore(
         p_outcome: v.outcome,
         p_error: v.error_category,
       }),
+    recordValidation: (r, url, result) =>
+      call('record_listing_validation', {
+        p_job: r.job_id,
+        p_token: r.token,
+        p_url: url,
+        p_result: result.last_check_result,
+        p_reason: result.last_check_result === 'unknown' ? result.reason : null,
+      }),
     finish: (r, state, email, error) =>
       call('finish_crawl_job', {
         p_job: r.job_id,

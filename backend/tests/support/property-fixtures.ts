@@ -56,6 +56,7 @@ export function harness(outcomes: ('succeeded' | 'failed')[] = ['succeeded']) {
       calls.push({ name: 'finish', value: { state, email } });
     },
     heartbeat: async () => {},
+    recordValidation: async () => {},
   };
   const providers = (_id: string) => ({
     collect: async () => ({
@@ -63,7 +64,10 @@ export function harness(outcomes: ('succeeded' | 'failed')[] = ['succeeded']) {
       outcome: outcomes[Number(_id.slice(-1))],
       error: outcomes[Number(_id.slice(-1))] === 'failed' ? 'blocked' : null,
     }),
-    verify: async () => ({ last_check_result: 'unknown' }),
+    verify: async () => ({
+      last_check_result: 'unknown' as const,
+      reason: 'missing_price' as const,
+    }),
   });
   const sendEmail = async (items: ScrapedListing[], recipient: string) => {
     calls.push({ name: 'email', value: { items, recipient } });

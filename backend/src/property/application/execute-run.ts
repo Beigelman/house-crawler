@@ -57,8 +57,9 @@ export async function executeRun(
           const result = run.kind === 'validate'
             ? await validateProperties(run, deps, controller.signal)
             : await collectProperties(run, deps, controller.signal);
+          const validation = 'health' in result ? result : null;
           const { successes, failures } = result;
-          if (result.notifications) {
+          if ('notifications' in result && result.notifications) {
             email = await notifyNewProperties(
               run,
               result.notifications,
@@ -66,21 +67,32 @@ export async function executeRun(
               controller.signal,
             );
           }
-          const state = failures
+          clearInterval(timer);
+          await renewal;
+          controller.signal.throwIfAborted();
+          const degraded = validation?.health === 'degraded';
+          const state = failures || degraded
             ? (successes ? 'partial' : 'failed')
             : 'succeeded';
-          await deps.store.finish(run, state, email);
+          await deps.store.finish(
+            run,
+            state,
+            email,
+            degraded ? 'validation_degraded' : undefined,
+          );
           logger.info('run.completed', {
             state,
             email,
             successes,
             failures,
+            ...validation,
             duration_ms: Math.round(performance.now() - started),
           });
           return {
             job_id: run.job_id,
             state,
             summary: `Execução ${run.job_id}: ${state}`,
+            ...(validation ? { validation } : {}),
           };
         } catch (e) {
           logger.error('run.failed', e, {

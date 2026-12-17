@@ -27,7 +27,7 @@ function realDeps(properties: ScrapedListing[] = [listing]) {
     providers: () => ({
       collect: () =>
         Promise.resolve({ properties, outcome: 'succeeded', error: null }),
-      verify: () => Promise.resolve({ last_check_result: 'active' }),
+      verify: () => Promise.resolve({ last_check_result: 'active' as const }),
     }),
     sendEmail: () => Promise.resolve({ success: true }),
     sleep: () => Promise.resolve(),
@@ -118,7 +118,7 @@ boundary(
             outcome: 'succeeded',
             error: null,
           }),
-        verify: () => Promise.resolve({ last_check_result: 'active' }),
+        verify: () => Promise.resolve({ last_check_result: 'active' as const }),
       }),
     });
     assert.equal(n, 1);
@@ -140,7 +140,7 @@ boundary(
               ? { properties: [], outcome: 'failed', error: 'blocked' }
               : { properties: [listing], outcome: 'succeeded', error: null },
           ),
-        verify: () => Promise.resolve({ last_check_result: 'active' }),
+        verify: () => Promise.resolve({ last_check_result: 'active' as const }),
       }),
     });
     assert.equal(r.state, 'partial');
@@ -220,7 +220,7 @@ boundary(
       providers: () => ({
         collect: () =>
           Promise.reject(new Error('network ' + secrets.join(' '))),
-        verify: () => Promise.resolve({ last_check_result: 'active' }),
+        verify: () => Promise.resolve({ last_check_result: 'active' as const }),
       }),
     });
     const runs = await local.sql`select * from crawl_jobs`;
@@ -397,7 +397,8 @@ boundary(
               error: null,
             });
           },
-          verify: () => Promise.resolve({ last_check_result: 'active' }),
+          verify: () =>
+            Promise.resolve({ last_check_result: 'active' as const }),
         }),
         sendEmail: send,
       };
@@ -467,10 +468,12 @@ boundary(
         const [mode, code, state] of [
           ['success', 0, 'succeeded'],
           ['partial', 1, 'partial'],
+          ['warning', 0, 'completed_with_warnings'],
           ['failed', 1, 'failed'],
           ['busy', 2, 'busy'],
         ] as const
       ) {
+        if (mode === 'warning' && entry !== 'validate_properties.ts') continue;
         await local.reset();
         if (entry === 'validate_properties.ts') {
           await local

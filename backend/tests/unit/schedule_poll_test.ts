@@ -32,6 +32,7 @@ for (const schedulerFails of [false, true]) {
       renew: () => Promise.resolve(),
       save: () => Promise.resolve([]),
       source: () => Promise.resolve(),
+      recordValidation: () => Promise.resolve(),
       finish: (run, state) => {
         completed = run.job_id + ':' + state;
         queued = '';

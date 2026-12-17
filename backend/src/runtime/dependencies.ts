@@ -4,11 +4,12 @@ import { sendNewPropertiesEmail } from '../property/notifications/send-property-
 import { createProvider } from '../property/providers/registry.ts';
 
 export function createDependencies(
-  config: { scheduleEnabled: boolean },
+  config: { scheduleEnabled: boolean; validationMaxUnknownPercent?: number },
 ): Dependencies {
   const store = propertyStore();
   return {
     store,
+    validationMaxUnknownPercent: config.validationMaxUnknownPercent,
     schedule: config.scheduleEnabled ? store.schedule : undefined,
     sendEmail: sendNewPropertiesEmail,
     providers: createProvider,
