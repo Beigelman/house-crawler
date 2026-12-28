@@ -29,3 +29,16 @@ export function getSupabaseClient(): SupabaseClient<Database> {
   });
   return supabaseClient;
 }
+
+export function supabaseRpc(client: SupabaseClient) {
+  return async function call<T>(
+    name: string,
+    args: Record<string, unknown>,
+  ): Promise<T> {
+    const { data, error } = await client.rpc(name, args);
+    if (error) {
+      throw new Error(`Database operation failed: ${name} (${error.code})`);
+    }
+    return data as T;
+  };
+}

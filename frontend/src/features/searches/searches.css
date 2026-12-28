@@ -1,6 +1,83 @@
 .profiles {
   display: grid;
   gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.search-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(940px, calc(100% - 24px));
+  height: fit-content;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--ink);
+}
+
+.search-dialog[data-picker='true'] {
+  width: min(400px, calc(100% - 24px));
+}
+
+.search-dialog::backdrop {
+  background: rgb(20 37 29 / 55%);
+}
+
+:root:has(.search-dialog[open]) {
+  overflow: hidden;
+}
+
+.search-type-picker h2,
+.saved-search-group h2 {
+  margin: 0 0 12px;
+}
+
+.saved-search-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saved-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.saved-search-row:last-child {
+  padding-bottom: 0;
+}
+
+.saved-search-row h3 {
+  margin: 0 0 4px;
+}
+
+.saved-search-schedule {
+  display: block;
+  margin-top: 4px;
+}
+
+.saved-search-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.saved-search-collection {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.saved-search-collection small {
+  max-width: 26ch;
 }
 
 .profile-heading {
@@ -54,7 +131,33 @@
   cursor: pointer;
 }
 
-.toggles input { margin: 0; }
+.toggles input {
+  margin: 0;
+}
+
+.search-schedule {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  min-width: 0;
+  margin: 16px 0 0;
+}
+
+.search-schedule legend {
+  padding-inline: 5px;
+  font-weight: 700;
+}
+
+.search-schedule-times,
+.search-schedule-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
 
 .profile-actions {
   display: flex;
@@ -65,12 +168,19 @@
   border-top: 1px solid var(--line);
 }
 
-.profile-actions > span { font-size: 0.86rem; }
+.profile-actions > span {
+  font-size: 0.86rem;
+}
 
 @media (max-width: 1000px) {
-  .form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .form-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 760px) {
-  .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
 }

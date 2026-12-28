@@ -48,7 +48,7 @@ export function generateEmailHTML(properties: ScrapedListing[]): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Novos Imóveis Encontrados</title>
+  <title>Novos Imóveis Encontrados · Find My</title>
 </head>
 <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f3f4f6;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f3f4f6; padding: 40px 20px;">
@@ -104,7 +104,7 @@ export function generateEmailHTML(properties: ScrapedListing[]): string {
               <p style="margin: 10px 0 0 0; color: #9ca3af; font-size: 12px;">
                 © ${
     new Date().getFullYear()
-  } House Crawler. Todos os direitos reservados.
+  } Find My. Todos os direitos reservados.
               </p>
             </td>
           </tr>
@@ -137,7 +137,7 @@ export function generateEmailText(properties: ScrapedListing[]): string {
   text += `${'='.repeat(60)}\n\n`;
   text +=
     `Este é um email automático do sistema de monitoramento de imóveis.\n`;
-  text += `© ${new Date().getFullYear()} House Crawler\n`;
+  text += `© ${new Date().getFullYear()} Find My\n`;
 
   return text;
 }

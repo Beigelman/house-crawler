@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict';
-import { executeRun } from '../../src/property/application/execute-run.ts';
-import type {
-  Dependencies,
-  ValidationResult,
-} from '../../src/property/ports.ts';
+import { executeRun } from '../../src/runtime/execute-run.ts';
+import type { ValidationResult } from '../../src/property/ports.ts';
+import type { WorkerDependencies } from '../../src/runtime/ports.ts';
 import { WimoveisProvider } from '../../src/property/providers/wimoveis.ts';
 import { exitCode } from '../../src/runtime/exit-code.ts';
 import { harness, listing, params } from '../support/property-fixtures.ts';
@@ -59,7 +57,7 @@ const unknown = {
 function validator(results: ValidationResult[], blockedProvider = false) {
   const h = harness();
   const attempts: ValidationResult[] = [];
-  const deps: Dependencies = {
+  const deps: WorkerDependencies = {
     ...h,
     sleep: () => Promise.resolve(),
     store: {

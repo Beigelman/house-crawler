@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import * as local from '../support/local.ts';
-import { propertyStore } from '../../src/property/persistence/supabase-property-store.ts';
+import { trip } from '../support/flight-fixtures.ts';
+import { propertyScheduleTimes } from '../../../shared/schedule.ts';
+import { workerStore } from '../../src/runtime/supabase-worker-store.ts';
 import { pollWorker } from '../../src/runtime/poll-worker.ts';
 
 Deno.test('SCHED-01 Brasília slots include exact boundaries and midnight catch-up', async () => {
@@ -15,10 +17,95 @@ Deno.test('SCHED-01 Brasília slots include exact boundaries and midnight catch-
   ];
   for (const [now, expected] of cases) {
     const [row] = await local
-      .sql`select private.schedule_slot(${now}::timestamptz) as slot`;
+      .sql`select private.latest_search_slot(${now}::timestamptz, array['06:00','14:00','22:00']) as slot`;
     assert.equal(
       new Date(row.slot).toISOString(),
       new Date(expected).toISOString(),
+    );
+  }
+});
+
+Deno.test('per-search schedules dispatch across both kinds in slot order and support manual-only searches', async () => {
+  await local.reset();
+  const { sql } = local;
+  const manual = '55555555-5555-4555-8555-555555555555';
+  const overlapping = '66666666-6666-4666-8666-666666666666';
+  await sql`update saved_searches set schedule_times = array['06:00','08:45']`;
+  await sql`insert into saved_searches
+    select (jsonb_populate_record(null::saved_searches, to_jsonb(s) || jsonb_build_object(
+      'id', ${manual}::text, 'schedule_times', '[]'::jsonb))).*
+    from saved_searches s where id = ${local.profile}`;
+  await sql`insert into flight_searches ${
+    sql({ ...trip, schedule_times: ['07:15'] })
+  }`;
+  await sql`insert into flight_searches ${
+    sql({
+      ...trip,
+      id: overlapping,
+      schedule_times: ['08:45'],
+    })
+  }`;
+
+  const poll = async () => {
+    const [row] =
+      await sql`select private.enqueue_due_searches(true, true, '2050-06-12T12:00:00Z') as result`;
+    return row.result;
+  };
+  for (
+    const [kind, search, slot] of [
+      ['flight_collect', trip.id, '2050-06-12T10:15:00.000Z'],
+      ['collect', local.profile, '2050-06-12T11:45:00.000Z'],
+      ['flight_collect', overlapping, '2050-06-12T11:45:00.000Z'],
+    ]
+  ) {
+    const result = await poll();
+    assert.equal(result.outcome, 'accepted');
+    const [job] =
+      await sql`select * from crawl_jobs where id = ${result.job_id}`;
+    assert.equal(job.kind, kind);
+    assert.deepEqual(job.search_ids, [search]);
+    assert.equal(new Date(job.scheduled_at).toISOString(), slot);
+    await sql`update crawl_jobs set state = 'succeeded' where id = ${job.id}`;
+  }
+  assert.equal((await poll()).outcome, 'replayed');
+  assert.equal(
+    (await sql`select count(*)::int as count from crawl_jobs`)[0].count,
+    3,
+  );
+  assert.equal(
+    (await local.rpc('enqueue_crawl', {
+      request_key: crypto.randomUUID(),
+      search_ids: [manual],
+    }, await local.token())).body.outcome,
+    'accepted',
+  );
+});
+
+Deno.test('schedule edits apply to future slots and keep the flight history revision', async () => {
+  await local.reset();
+  const { sql } = local;
+  await sql`insert into flight_searches ${
+    sql({ ...trip, schedule_since: '-infinity' })
+  }`;
+  assert.equal(
+    (await local.rpc('poll_flight_schedule', { p_scheduled: true })).body
+      .outcome,
+    'accepted',
+  );
+  const [changed] =
+    await sql`update flight_searches set schedule_times = array['07:25'] returning revision, schedule_since`;
+  assert.equal(changed.revision, 1);
+  const job = await local.begin('multisource_worker');
+  assert.deepEqual(job.searches, []);
+  const [row] =
+    await sql`select private.enqueue_due_searches(false, true, ${changed.schedule_since}::timestamptz - interval '1 minute') as result`;
+  assert.equal(row.result.outcome, 'no_profiles');
+
+  for (const times of [['08:00', '08:00'], ['24:00'], [null]]) {
+    await assert.rejects(
+      async () =>
+        await sql`update flight_searches set schedule_times = ${times}::text[]`,
+      /check constraint/,
     );
   }
 });
@@ -84,15 +171,17 @@ Deno.test('SCHED-04 active manual work defers scheduled work; empty setup enqueu
 Deno.test('SCHED-06 scheduled enqueue denies anonymous and authenticated callers', async () => {
   await local.reset();
   for (const jwt of [local.config.ANON_KEY, await local.token()]) {
-    const r = await local.rpc('enqueue_scheduled_crawl', {}, jwt);
-    assert.equal(r.status, jwt === local.config.ANON_KEY ? 401 : 403);
+    for (const fn of ['enqueue_scheduled_crawl', 'poll_search_schedules']) {
+      const r = await local.rpc(fn, {}, jwt);
+      assert.equal(r.status, jwt === local.config.ANON_KEY ? 401 : 403);
+    }
   }
   assert.equal((await local.sql`select * from crawl_jobs`).length, 0);
 });
 
 Deno.test('SCHED-05 real worker adapter schedules, claims and completes a durable job', async () => {
   await local.reset();
-  const store = propertyStore(local.admin);
+  const store = workerStore(local.admin);
   let stopped = false;
   await pollWorker({
     schedule: store.schedule,
@@ -121,6 +210,31 @@ Deno.test('SCHED-05 real worker adapter schedules, claims and completes a durabl
   assert.deepEqual(row.search_snapshot.map((p: { id: string }) => p.id), [
     local.profile,
   ]);
+});
+
+Deno.test('combined worker scheduler queues the two kinds in turn and reports flight availability', async () => {
+  await local.reset();
+  await local.sql`insert into flight_searches ${
+    local.sql({
+      ...trip,
+      schedule_times: propertyScheduleTimes,
+      schedule_since: '-infinity',
+    })
+  }`;
+  const store = workerStore(local.admin);
+  for (const kind of ['collect', 'flight_collect']) {
+    assert.equal((await store.scheduleTogether?.())?.outcome, 'accepted');
+    const [job] = await local
+      .sql`select * from crawl_jobs where state = 'queued'`;
+    assert.equal(job.kind, kind);
+    await local
+      .sql`update crawl_jobs set state = 'succeeded' where id = ${job.id}`;
+  }
+  assert.equal((await store.scheduleTogether?.())?.outcome, 'replayed');
+  assert.equal(
+    (await local.rpc('flight_status', {}, await local.token())).body,
+    'scheduled',
+  );
 });
 
 globalThis.addEventListener('unload', () => void local.sql.end());

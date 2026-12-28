@@ -72,9 +72,9 @@ test.beforeEach(async ({ page }) => {
     session = signed.data.session;
   }
 
-  await sql`truncate crawl_jobs,saved_searches,listings restart identity cascade`;
+  await sql`truncate crawl_jobs,saved_searches,listings,flight_searches restart identity cascade`;
   await sql`insert into private.worker_state(singleton) values(true) on conflict do nothing`;
-  await sql`update private.worker_state set lease_expires_at='-infinity',job_id=null,seen_at=null`;
+  await sql`update private.worker_state set lease_expires_at='-infinity',job_id=null,seen_at=null,flight_seen_at=null`;
   await sql`insert into saved_searches ${
     sql(
       toSearchRow({
@@ -108,7 +108,139 @@ test.beforeEach(async ({ page }) => {
 });
 const list = '/imoveis';
 const detail = '/imoveis/' + encodeURIComponent('https://portal.test/0');
-const routes = ['/', '/imoveis', detail, '/buscas', '/execucoes'];
+const routes = ['/', '/imoveis', detail, '/buscas', '/execucoes', '/voos'];
+
+test('Flights: save a TAP multi-city trip and show only full-trip history', async ({ page }) => {
+  await page.goto('/voos');
+  await expect(page.getByText(/Coletor de voos offline/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Nova busca' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Gerenciar buscas' }).click();
+  await page.getByRole('button', { name: 'Nova busca' }).click();
+  await page.getByRole('dialog', { name: 'Tipo de busca' })
+    .getByRole('button', { name: 'Voos', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Nova busca de voos' }))
+    .toBeVisible();
+  await page.getByLabel('Nome da busca').fill('Itália');
+  const legs = [['BSB', 'LIS', '2099-05-01'], ['LIS', 'FCO', '2099-05-05'], [
+    'FCO',
+    'BSB',
+    '2099-05-15',
+  ]];
+  for (const [i, [origin, destination, date]] of legs.entries()) {
+    if (i) await page.getByRole('button', { name: 'Adicionar trecho' }).click();
+    const row = page.getByRole('group', { name: 'Trecho ' + (i + 1) });
+    await row.getByLabel('Origem').fill(origin);
+    await row.getByLabel('Destino').fill(destination);
+    await row.getByLabel('Partida').fill(date);
+  }
+  await page.getByLabel(/Somente voos/).check();
+  await expect(page.getByText(/186 consultas/)).toBeVisible();
+  await page.screenshot({
+    path: test.info().outputPath('flight-form.png'),
+    fullPage: true,
+  });
+  await page.getByRole('button', { name: 'Salvar busca' }).click();
+  const flights = page.getByRole('region', { name: 'Voos' });
+  await expect(flights.getByRole('heading', { name: 'Itália' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Imóveis' })).toContainText(
+    'Minha busca',
+  );
+  await expect(
+    flights.getByRole('button', { name: 'Consultar voos para Itália' }),
+  )
+    .toBeDisabled();
+  await page.getByRole('button', { name: 'Editar Itália' }).click();
+  await expect(page.getByRole('dialog', { name: 'Editar busca de voos' }))
+    .toBeVisible();
+  await expect(page.getByRole('group', { name: 'Trecho 3' })).toBeVisible();
+  await page.getByLabel('Nome da busca').fill('Itália em julho');
+  await page.getByLabel('Horário 1', { exact: true }).fill('07:30');
+  await page.getByRole('button', { name: 'Remover horário 2' }).click();
+  await expect(page.getByText(/93 consultas/)).toBeVisible();
+  await page.getByRole('button', { name: 'Salvar busca' }).click();
+  await expect(flights.getByRole('heading', { name: 'Itália em julho' }))
+    .toBeVisible();
+  const [profile] = await sql`select * from flight_searches`;
+  expect(profile.tap_only).toBeTruthy();
+  expect(profile.legs).toHaveLength(3);
+  expect(profile.schedule_times).toEqual(['07:30']);
+  expect(profile.revision).toBe(1);
+  const segments = legs.map(([origin, destination, date], i) => ({
+    origin,
+    destination,
+    departure: `${date} 08:00`,
+    arrival: `${date} 11:00`,
+    number: `TP${i + 1}`,
+    airline: 'TAP',
+  }));
+  for (const [i, price] of [472000, 465500, null].entries()) {
+    const [job] =
+      await sql`insert into crawl_jobs(kind,state,started_at) values('flight_collect','succeeded',now()) returning id`;
+    const [row] =
+      await sql`insert into flight_source_runs(job_id,search_id,revision,source,leg,outcome,requests,observed_at)
+      values(${job.id},${profile.id},${profile.revision},'google_flights',0,${
+        price ? 'succeeded' : 'empty'
+      },3,now()-${2 - i}*interval '12 hours') returning id`;
+    if (price) {
+      await sql`insert into flight_price_observations(run_id,service,price_cents,segments)
+      values(${row.id},'tp1/tp2/tp3',${price},${sql.json(segments)})`;
+    } else {
+      const [legacy] =
+        await sql`insert into flight_source_runs(job_id,search_id,revision,source,leg,outcome,requests,observed_at)
+        values(${job.id},${profile.id},${profile.revision},'google_flights',2,'succeeded',1,now()) returning id`;
+      await sql`insert into flight_price_observations(run_id,service,price_cents,segments)
+        values(${legacy.id},'tp2',65500,${sql.json([segments[1]])})`;
+    }
+  }
+  await page.getByRole('link', { name: 'Voos', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Itália em julho' }))
+    .toBeVisible();
+  await expect(page.getByRole('button', { name: 'Consultar voos' }))
+    .toBeDisabled();
+  await expect(page.getByRole('button', { name: /Editar/ })).toHaveCount(0);
+  await sql`select public.poll_flight_schedule(false)`;
+  await page.reload();
+  await expect(page.getByRole('button', { name: /[A-Z]{3} → [A-Z]{3}/ }))
+    .toHaveCount(0);
+  await expect(page.getByText('LIS → FCO', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Sem oferta correspondente/)).toBeVisible();
+  await expect(page.getByText('TP1 · BSB → LIS', { exact: true }))
+    .toBeVisible();
+  await expect(page.getByText('TP3 · FCO → BSB', { exact: true }))
+    .toBeVisible();
+  await expect(page.getByRole('img', { name: /Preços em ordem/ }))
+    .toBeVisible();
+  await expect(page.locator('.flight-metrics')).toContainText('4.655,00');
+  await page.screenshot({
+    path: test.info().outputPath('flight-history.png'),
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.screenshot({
+    path: test.info().outputPath('flight-mobile.png'),
+    fullPage: true,
+  });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth))
+    .toBeLessThanOrEqual(360);
+  await expect(page.getByRole('button', { name: 'Consultar voos' }))
+    .toBeEnabled();
+  await page.getByRole('link', { name: 'Gerenciar buscas' }).click();
+  await flights.getByRole('button', {
+    name: 'Consultar voos para Itália em julho',
+  })
+    .click();
+  await expect(flights.getByText(/Coleta solicitada/)).toBeVisible();
+  const [queued] =
+    await sql`select kind, state, search_ids from crawl_jobs where trigger = 'manual'`;
+  expect(queued).toMatchObject({
+    kind: 'flight_collect',
+    state: 'queued',
+    search_ids: [profile.id],
+  });
+  await page.getByRole('link', { name: 'Execuções' }).click();
+  await expect(page.getByText(/Google Flights · .*Viagem completa/).first())
+    .toBeVisible();
+});
 
 test('AC01 login lifecycle and route restoration', async ({ page }) => {
   await page.goto('/login?next=%2Fimoveis');
@@ -230,6 +362,62 @@ test('AC14 dashboard counts source totals and latest outcome', async ({ page }) 
   await expect(page.getByText('DF Imóveis')).toBeVisible();
   await expect(page.getByText('Wimoveis')).toBeVisible();
 });
+test('Overview: flight summaries use the latest whole-trip price and show the collector mode', async ({ page }) => {
+  const legs = [
+    { origin: 'GIG', destination: 'HAM', date: '2099-07-05' },
+    { origin: 'BCN', destination: 'BSB', date: '2099-07-15' },
+  ];
+  const [trip] =
+    await sql`insert into flight_searches(name,legs,first_departure)
+    values('Europa',${sql.json(legs)},'2099-07-05') returning id`;
+  const [oneWay] =
+    await sql`insert into flight_searches(name,legs,first_departure)
+    values('Só ida',${sql.json(legs.slice(0, 1))},'2099-07-05') returning id`;
+  await sql`insert into flight_searches(name,enabled,legs,first_departure)
+    values('Pausada',false,${sql.json(legs)},'2099-07-05')`;
+  const segments = legs.map(({ origin, destination, date }, i) => ({
+    origin,
+    destination,
+    departure: date + ' 08:00',
+    arrival: date + ' 18:00',
+    number: 'TP' + (i + 1),
+    airline: 'TAP',
+  }));
+  for (const [i, totals] of [[400000], [1534000, 1452000]].entries()) {
+    const [job] = await sql`insert into crawl_jobs(kind,state,started_at)
+      values('flight_collect','succeeded',now()) returning id`;
+    const [run] =
+      await sql`insert into flight_source_runs(job_id,search_id,revision,source,leg,outcome,requests,observed_at)
+      values(${job.id},${trip.id},1,'google_flights',0,'succeeded',1,now()-${
+        1 - i
+      }*interval '1 day') returning id`;
+    for (const price of totals) {
+      await sql`insert into flight_price_observations(run_id,service,segments,price_cents)
+        values(${run.id},${String(price)},${sql.json(segments)},${price})`;
+    }
+    const [leg] =
+      await sql`insert into flight_source_runs(job_id,search_id,revision,source,leg,outcome,requests)
+      values(${job.id},${trip.id},1,'google_flights',1,'succeeded',1) returning id`;
+    await sql`insert into flight_price_observations(run_id,service,segments,price_cents)
+      values(${leg.id},'TP1',${sql.json(segments.slice(0, 1))},857500)`;
+    await sql`insert into flight_source_runs(job_id,search_id,revision,source,leg,outcome,requests)
+      values(${job.id},${oneWay.id},1,'google_flights',1,'empty',1)`;
+  }
+  await sql`select public.poll_flight_schedule(false)`;
+  await page.goto('/');
+  await expect(page.getByRole('region', { name: 'Imóveis' }))
+    .toContainText('DF Imóveis');
+  const flights = page.getByRole('region', { name: 'Voos' });
+  await expect(flights.getByText('Manual', { exact: true })).toBeVisible();
+  await expect(flights.getByText('2', { exact: true })).toBeVisible();
+  await expect(flights.getByRole('listitem').filter({ hasText: 'Europa' }))
+    .toContainText('14.520,00');
+  await expect(flights.getByRole('listitem').filter({ hasText: 'Só ida' }))
+    .toContainText('Sem oferta');
+  await expect(flights.getByText('Pausada', { exact: true })).toHaveCount(0);
+  await expect(flights.getByRole('link', { name: 'Ver voos' }))
+    .toHaveAttribute('href', '/voos');
+});
 test('AC15 all private screens show labeled initial loading', async ({ page }) => {
   await page.route('**/rest/v1/**', async (r) => {
     await new Promise((x) => setTimeout(x, 350));
@@ -266,11 +454,18 @@ test('AC17 all private query failures show retry and not empty', async ({ page }
   );
   for (const route of routes) {
     await page.goto(route);
-    await expect(
-      page.getByRole('alert').filter({ hasText: 'Não foi possível carregar' }),
-    ).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Tentar novamente' }))
-      .toBeVisible();
+    const regions = route === '/'
+      ? ['Imóveis', 'Voos'].map((name) => page.getByRole('region', { name }))
+      : [page];
+    for (const region of regions) {
+      await expect(
+        region.getByRole('alert').filter({
+          hasText: 'Não foi possível carregar',
+        }),
+      ).toBeVisible();
+      await expect(region.getByRole('button', { name: 'Tentar novamente' }))
+        .toBeVisible();
+    }
   }
 });
 test('AC18 missing listing has return url', async ({ page }) => {
@@ -378,10 +573,13 @@ test('AC26 discard is reversible and no listing delete exists', async ({ page })
 });
 test('AC27 profile saves all editable criteria and reloads', async ({ page }) => {
   await page.goto('/buscas');
+  await page.getByRole('button', { name: 'Editar Minha busca' }).click();
   await page.getByLabel('Nome da busca').first().fill('Minha busca atualizada');
   await page.getByRole('button', { name: 'Salvar busca' }).first().click();
   await expect(page.getByText('Busca salva')).toBeVisible();
   await page.reload();
+  await page.getByRole('button', { name: 'Editar Minha busca atualizada' })
+    .click();
   await expect(page.getByLabel('Nome da busca').first()).toHaveValue(
     'Minha busca atualizada',
   );
@@ -401,6 +599,59 @@ test('AC27 profile saves all editable criteria and reloads', async ({ page }) =>
       'Busca ativa',
     ]
   ) await expect(page.getByLabel(label, { exact: true }).first()).toBeVisible();
+});
+test('Saved searches: the dialog is keyboard dismissible and discards unsaved edits', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 640 });
+  await page.goto('/buscas');
+  const navigation = page.getByRole('navigation', {
+    name: 'Navegação principal',
+  });
+  await expect(navigation.getByRole('link')).toHaveText([
+    'Visão geral',
+    'Buscas salvas',
+    'Imóveis',
+    'Voos',
+    'Execuções',
+  ]);
+  const create = page.getByRole('button', { name: 'Nova busca' });
+  await create.click();
+  const picker = page.getByRole('dialog', { name: 'Tipo de busca' });
+  await expect(picker.getByRole('button', { name: 'Imóveis' })).toBeFocused();
+  const bounds = (await picker.boundingBox())!;
+  expect(bounds.x + bounds.width / 2).toBeCloseTo(375 / 2, 0);
+  expect(bounds.y + bounds.height / 2).toBeCloseTo(640 / 2, 0);
+  await page.keyboard.press('Escape');
+  await expect(picker).toHaveCount(0);
+  await expect(create).toBeFocused();
+
+  const edit = page.getByRole('button', { name: 'Editar Minha busca' });
+  await edit.click();
+  const dialog = page.getByRole('dialog', { name: 'Editar busca de imóveis' });
+  const name = dialog.getByLabel('Nome da busca');
+  await expect(name).toBeFocused();
+  expect(await dialog.evaluate((el) => el.scrollHeight > el.clientHeight))
+    .toBe(true);
+  await name.fill('Rascunho');
+  await dialog.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(edit).toBeFocused();
+  await edit.click();
+  await expect(name).toHaveValue('Minha busca');
+});
+test('Saved searches: property editing works when flight searches cannot load', async ({ page }) => {
+  await page.route(
+    '**/rest/v1/flight_searches?*',
+    (route) =>
+      route.fulfill({ status: 404, json: { message: 'Table unavailable' } }),
+  );
+  await page.goto('/buscas');
+  await expect(page.getByRole('region', { name: 'Voos' }).getByRole('alert'))
+    .toBeVisible();
+  await page.getByRole('button', { name: 'Editar Minha busca' }).click();
+  await page.getByLabel('Nome da busca').fill('Minha busca editada');
+  await page.getByRole('button', { name: 'Salvar busca' }).click();
+  await expect(page.getByRole('button', { name: 'Editar Minha busca editada' }))
+    .toBeVisible();
 });
 test('AC42 runs list newest and displays source and email outcomes', async ({ page }) => {
   const [r] =
@@ -529,6 +780,7 @@ test('AC04 harmless server-secret build sentinels stay out of every emitted asse
   const secrets = {
     SUPABASE_SECRET_KEY: 'server-secret-sentinel-never-public',
     RESEND_API_KEY: 'resend-secret-sentinel-never-public',
+    SERPAPI_KEY: 'serpapi-secret-sentinel-never-public',
   };
   execFileSync('rtk', ['npm', '--prefix', 'frontend', 'run', 'build'], {
     cwd: new URL('../..', import.meta.url),
@@ -804,6 +1056,7 @@ test('AC20 keyboard visits every rendered control with accessible name and visib
 test('AC27 create and edit persist every search field', async ({ page }) => {
   await page.goto('/buscas');
   await page.getByRole('button', { name: 'Nova busca', exact: false }).click();
+  await page.getByRole('button', { name: 'Imóveis', exact: true }).click();
   const form = page.locator('form.profile').first();
   const emailField = form.getByLabel('Email para novidades');
   await emailField.fill('valid@example.test,invalid');
@@ -871,8 +1124,10 @@ test('AC27 create and edit persist every search field', async ({ page }) => {
     wi: false,
     enabled: false,
   };
+  await page.getByLabel('Frequência').selectOption('manual');
   await setForm('A nova busca', first);
   await page.reload();
+  await page.getByRole('button', { name: 'Editar A nova busca' }).click();
   await expect(emailField).toHaveValue(
     first.notificationEmails.join(','),
   );
@@ -881,6 +1136,7 @@ test('AC27 create and edit persist every search field', async ({ page }) => {
   expect(fromSearchRow(stored as Parameters<typeof fromSearchRow>[0]))
     .toMatchObject({
       enabled: false,
+      scheduleTimes: [],
       notificationEmails: first.notificationEmails,
       providers: ['dfimoveis'],
       params: {
@@ -910,13 +1166,19 @@ test('AC27 create and edit persist every search field', async ({ page }) => {
     wi: true,
     enabled: true,
   };
+  await page.getByLabel('Frequência').selectOption('daily');
+  await page.getByLabel('Horário 1', { exact: true }).fill('18:00');
+  await page.getByRole('button', { name: 'Adicionar horário' }).click();
+  await page.getByLabel('Horário 2', { exact: true }).fill('07:30');
   await setForm('A busca editada', second);
   await page.reload();
+  await page.getByRole('button', { name: 'Editar A busca editada' }).click();
   [stored] =
     await sql`select * from saved_searches where name='A busca editada'`;
   expect(fromSearchRow(stored as Parameters<typeof fromSearchRow>[0]))
     .toMatchObject({
       enabled: true,
+      scheduleTimes: ['07:30', '18:00'],
       notificationEmails: second.notificationEmails,
       providers: ['wimoveis'],
       params: {
@@ -939,8 +1201,9 @@ test('AC27 create and edit persist every search field', async ({ page }) => {
   );
   await emailField.clear();
   await form.getByRole('button', { name: 'Salvar busca' }).click();
-  await expect(form.getByRole('status')).toHaveText('Busca salva');
+  await expect(page.getByText('Busca salva', { exact: true })).toBeVisible();
   await page.reload();
+  await page.getByRole('button', { name: 'Editar A busca editada' }).click();
   await expect(emailField).toHaveValue('');
 });
 test('AC42 exact run order counts timestamps and email state are rendered separately', async ({ page }) => {
@@ -1065,21 +1328,53 @@ async function localWorker() {
     },
   };
 }
-test('AC41 stopped worker queue and browser closure do not cancel durable work', async ({ page }) => {
+test('AC41 a selected property search queues durable work while the worker is stopped', async ({ page }) => {
   let worker = await localWorker();
   await expect.poll(async () =>
     Number((await sql`select count(*) from private.worker_state`)[0].count)
   ).toBe(1);
   await worker.stop();
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Coletar agora', exact: false })
+  const otherSearches = [
+    { name: 'Outra busca ativa', enabled: true },
+    { name: 'Busca inativa', enabled: false },
+  ].map((search) =>
+    toSearchRow({
+      id: crypto.randomUUID(),
+      ...search,
+      notificationEmails: [],
+      params,
+      providers: ['dfimoveis', 'wimoveis'],
+    })
+  );
+  await sql`insert into saved_searches ${sql(otherSearches)}`;
+
+  await page.goto('/buscas');
+  await expect(
+    page.locator('.topbar').getByRole('button', { name: /Coletar agora/ }),
+  ).toHaveCount(0);
+  await expect(page.getByRole('button', {
+    name: 'Coletar agora para Outra busca ativa',
+  })).toBeEnabled();
+  await expect(page.getByRole('button', {
+    name: 'Coletar agora para Busca inativa',
+  })).toBeDisabled();
+  await page.getByRole('button', { name: 'Coletar agora para Minha busca' })
     .click();
+  const notice = page.getByRole('status').filter({
+    hasText: 'Coleta solicitada',
+  });
+  await expect(notice).toBeVisible();
   await expect.poll(async () =>
     Number(
       (await sql`select count(*) from crawl_jobs where state='queued'`)[0]
         .count,
     )
   ).toBe(1);
+  const [job] =
+    await sql`select id, search_ids from crawl_jobs where state='queued'`;
+  expect(job.search_ids).toEqual([pid]);
+  await notice.getByRole('link', { name: 'Ver execuções' }).click();
+  await expect(page.getByText(job.id, { exact: true })).toBeVisible();
   await page.close();
   expect((await sql`select state from crawl_jobs`)[0].state).toBe(
     'queued',

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { admin, begin, item, owner, reset, rpc, save, sql } from './local.ts';
-import { propertyStore } from '../../src/property/persistence/supabase-property-store.ts';
-import { executeRun } from '../../src/property/application/execute-run.ts';
+import { workerStore } from '../../src/runtime/supabase-worker-store.ts';
+import { executeRun } from '../../src/runtime/execute-run.ts';
 import { DfImoveisProvider } from '../../src/property/providers/df-imoveis.ts';
 import { WimoveisProvider } from '../../src/property/providers/wimoveis.ts';
 export async function validationCase(
@@ -42,7 +42,7 @@ export async function validationCase(
   };
   try {
     const result = await executeRun('validate', {
-      store: propertyStore(admin),
+      store: workerStore(admin),
       providers: (id, p, signal) => {
         const v = id === 'dfimoveis'
           ? new DfImoveisProvider(p, signal)

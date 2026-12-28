@@ -1,12 +1,14 @@
-import { Icon } from './Icon';
-
 export function Brand() {
   return (
     <span className='brand'>
-      <span className='brand-mark'>
-        <Icon name='home' />
-      </span>
-      Casa Radar
+      <img
+        className='brand-mark'
+        src='/assets/find-my-icon.svg'
+        width='40'
+        height='40'
+        alt=''
+      />
+      Find My
     </span>
   );
 }

@@ -102,13 +102,14 @@ export function LoginPage({ session }: { session: Session | null }) {
       </section>
       <div className='login-story'>
         <img
-          src='/assets/brasilia-modernist.avif'
+          src='/assets/find-my-house.avif'
           alt=''
+          width='1440'
+          height='960'
           fetchPriority='high'
         />
         <div className='login-caption'>
-          <span>Brasília, DF</span>
-          <p>Um lugar para encontrar o seu.</p>
+          <p>De passagem ou de mudança.</p>
         </div>
       </div>
     </main>

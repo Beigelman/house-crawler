@@ -11,6 +11,10 @@ import { Icon } from '../../components/Icon';
 
 type SourceSummary =
   Database['public']['Views']['crawl_run_source_summaries']['Row'];
+type FlightResult = Pick<
+  Database['public']['Tables']['flight_source_runs']['Row'],
+  'id' | 'search_id' | 'leg' | 'requests' | 'outcome' | 'error_category'
+>;
 
 export function RunsPage() {
   const runsQuery = useQuery({
@@ -58,7 +62,11 @@ export function RunsPage() {
                   </span>
                   <span className='run-title'>
                     <strong>
-                      {r.kind === 'validate' ? 'Validação' : 'Coleta'}
+                      {r.kind === 'flight_collect'
+                        ? 'Voos'
+                        : r.kind === 'validate'
+                        ? 'Validação'
+                        : 'Coleta'}
                     </strong>
                     <span>{date(r.started_at)}</span>
                   </span>
@@ -66,7 +74,22 @@ export function RunsPage() {
                   <Icon name='chevron' />
                 </button>
                 <small>{r.id}</small>
-                <p>Fim: {date(r.finished_at)} · Email: {r.email_state}</p>
+                <p>
+                  Fim: {date(r.finished_at)} {r.kind === 'flight_collect'
+                    ? r.error_category
+                    : ' · Email: ' + r.email_state}
+                </p>
+                {r.flight_source_runs.map((s: FlightResult) => (
+                  <div className='source-row' key={s.id}>
+                    <span>
+                      Google Flights · {s.search_id.slice(0, 8)} ·{' '}
+                      {s.leg ? 'Trecho ' + s.leg : 'Viagem completa'}
+                    </span>
+                    <span>
+                      {s.requests} consultas · {s.error_category ?? s.outcome}
+                    </span>
+                  </div>
+                ))}
                 {r.crawl_run_source_summaries.map((s: SourceSummary) => {
                   const count = s.count ?? 0;
                   const inconclusive = s.inconclusive ?? 0;

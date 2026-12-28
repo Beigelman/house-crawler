@@ -1,6 +1,7 @@
 import type { Database } from './database.types.ts';
 import type { SavedSearch } from './property.ts';
 import { toCentavos } from './money.ts';
+import { propertyScheduleTimes } from './schedule.ts';
 
 export type SearchRow = Database['public']['Tables']['saved_searches']['Row'];
 
@@ -11,6 +12,7 @@ export function fromSearchRow(row: SearchRow): SavedSearch {
     name: row.name,
     enabled: row.enabled,
     notificationEmails: row.notification_emails,
+    scheduleTimes: row.schedule_times ?? propertyScheduleTimes,
     providers: row.sources,
     params: {
       neighborhoods: row.neighborhoods,
@@ -32,6 +34,8 @@ export function toSearchRow(search: SavedSearch) {
     name: search.name,
     enabled: search.enabled,
     notification_emails: search.notificationEmails,
+    ...(search.scheduleTimes &&
+      { schedule_times: search.scheduleTimes.slice().sort() }),
     neighborhoods: search.params.neighborhoods,
     bedrooms: search.params.numberOfRooms,
     min_suites: search.params.numberOfSuites,

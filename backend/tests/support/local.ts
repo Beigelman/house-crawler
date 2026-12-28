@@ -44,13 +44,13 @@ export async function token(id = owner) {
   return data.session!.access_token;
 }
 export async function reset() {
-  await sql`truncate public.crawl_jobs, public.saved_searches, public.listings restart identity cascade`;
+  await sql`truncate public.crawl_jobs, public.saved_searches, public.listings, public.flight_searches restart identity cascade`;
   await sql`insert into private.worker_state(singleton) values(true) on conflict do nothing`;
-  await sql`update private.worker_state set lease_expires_at = '-infinity', job_id=null, seen_at=null`;
+  await sql`update private.worker_state set lease_expires_at = '-infinity', job_id=null, seen_at=null, flight_seen_at=null, flight_month=null, flight_requests=0`;
   await token();
   await sql`insert into saved_searches ${
-    sql(
-      toSearchRow({
+    sql({
+      ...toSearchRow({
         id: profile,
         name: 'Minha busca',
         enabled: true,
@@ -68,7 +68,8 @@ export async function reset() {
           maxPrice: 1400000,
         },
       }),
-    )
+      schedule_since: '-infinity',
+    })
   }`;
 }
 export async function rpc(

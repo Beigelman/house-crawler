@@ -22,9 +22,12 @@ export async function dashboard() {
     ),
     count('source', 'dfimoveis'),
     count('source', 'wimoveis'),
-    supabase.from('crawl_jobs').select('*').order('started_at', {
-      ascending: false,
-    }).limit(1).then(check),
+    supabase.from('crawl_jobs').select('*').neq('kind', 'flight_collect').order(
+      'started_at',
+      {
+        ascending: false,
+      },
+    ).limit(1).then(check),
     supabase.rpc('worker_health').then(check),
   ]);
   return {

@@ -16,9 +16,9 @@ button,
   min-height: 42px;
   padding: 9px 15px;
   border: 1px solid var(--line-strong);
-  border-radius: 9px;
+  border-radius: 11px;
   background: var(--surface);
-  color: var(--green);
+  color: var(--accent);
   font-size: 0.875rem;
   font-weight: 650;
   line-height: 1.35;
@@ -28,7 +28,7 @@ button,
 }
 
 button:enabled:hover,
-.button:hover { background: var(--green-soft); }
+.button:hover { background: var(--accent-soft); }
 
 button:disabled {
   opacity: 0.52;
@@ -36,15 +36,15 @@ button:disabled {
 }
 
 .primary {
-  border-color: var(--green);
-  background: var(--green);
+  border-color: var(--accent);
+  background: var(--accent);
   color: white;
 }
 
 button.primary:enabled:hover,
 .button.primary:hover {
-  border-color: var(--green-dark);
-  background: var(--green-dark);
+  border-color: var(--accent-dark);
+  background: var(--accent-dark);
   color: white;
 }
 
@@ -54,7 +54,7 @@ button.primary:enabled:hover,
 }
 
 a {
-  color: var(--green);
+  color: var(--accent);
   text-underline-offset: 4px;
 }
 
@@ -67,7 +67,7 @@ textarea {
   min-height: 43px;
   padding: 9px 11px;
   border: 1px solid var(--line-strong);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--surface);
   color: var(--ink);
   font-size: 0.9rem;
@@ -82,7 +82,7 @@ input[type='checkbox'] {
   width: 18px;
   min-height: 0;
   height: 18px;
-  accent-color: var(--green);
+  accent-color: var(--accent);
 }
 
 label {
@@ -143,7 +143,7 @@ main {
 .kicker {
   display: block;
   margin-bottom: 10px;
-  color: var(--green);
+  color: var(--accent);
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.09em;
@@ -186,8 +186,8 @@ main {
   flex: none;
   place-items: center;
   border-radius: 10px;
-  background: var(--green-soft);
-  color: var(--green);
+  background: var(--accent-soft);
+  color: var(--accent);
   font-size: 1rem;
 }
 
@@ -234,8 +234,8 @@ main {
 }
 
 .badge[data-status='active'] {
-  background: var(--green-soft);
-  color: var(--green);
+  background: var(--success-soft);
+  color: var(--success);
 }
 
 .badge[data-status='removed'] {
@@ -264,7 +264,7 @@ main {
   height: 22px;
   margin-bottom: 4px;
   border: 2px solid var(--line-strong);
-  border-top-color: var(--green);
+  border-top-color: var(--accent);
   border-radius: 50%;
   animation: state-spin 0.8s linear infinite;
 }

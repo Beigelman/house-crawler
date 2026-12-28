@@ -85,13 +85,16 @@ test('public password and email-link requests cannot create accounts', async () 
   );
 });
 
-test('MODEL01 fresh schema has exactly seven application tables', async () => {
+test('MODEL01 fresh schema has the expected workspace tables', async () => {
   const rows =
     await sql`select schemaname,tablename from pg_tables where schemaname in ('public','private') order by schemaname,tablename`;
   assert.deepEqual(rows.map((r) => r.schemaname + '.' + r.tablename), [
     'private.worker_state',
     'public.crawl_jobs',
     'public.crawl_source_runs',
+    'public.flight_price_observations',
+    'public.flight_searches',
+    'public.flight_source_runs',
     'public.listing_marks',
     'public.listing_price_history',
     'public.listings',

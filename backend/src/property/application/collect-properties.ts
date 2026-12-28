@@ -2,11 +2,11 @@ import type { ScrapedListing } from '../../../../shared/property.ts';
 import { matchesProfile } from '../domain/matches-profile.ts';
 import { sanitizeDiagnostic } from '../../platform/diagnostics.ts';
 import { logger, withLogContext } from '../../platform/logger.ts';
-import type { CrawlJob, Dependencies } from '../ports.ts';
+import type { CrawlJob, PropertyDependencies } from '../ports.ts';
 
 export async function collectProperties(
   run: CrawlJob,
-  deps: Dependencies,
+  deps: PropertyDependencies,
   signal: AbortSignal,
 ) {
   let successes = 0;

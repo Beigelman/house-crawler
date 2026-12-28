@@ -9,8 +9,9 @@
     "lint": "deno lint . ../shared ../frontend",
     "fmt": "deno fmt --config deno.json src ../shared ../frontend/src tests",
     "worker": "deno run --allow-net --allow-env --allow-read src/worker.ts",
+    "worker:local": "deno run --allow-net --allow-env --allow-read --allow-run=rtk src/local-worker.ts",
     "test": "deno test -A tests/",
-    "check": "deno check src/search_properties.ts src/validate_properties.ts src/worker.ts",
+    "check": "deno check src/search_properties.ts src/validate_properties.ts src/worker.ts src/local-worker.ts",
     "test:unit": "deno test -A tests/unit/",
     "test:integration": "deno test -A tests/integration/",
     "fmt:check": "deno fmt --config deno.json --check src ../shared ../frontend/src tests"

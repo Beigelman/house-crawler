@@ -1,4 +1,4 @@
-# Casa Radar: operação da interface de imóveis
+# Find My: operação da interface de imóveis
 
 A interface React usa a sessão de uma conta do Supabase Auth. O coletor Deno continua no host atual; requisições do navegador ficam na fila até o worker local executá-las. Nenhum servidor de scraping é executado no frontend.
 
@@ -48,17 +48,17 @@ Esta baseline exige um banco de aplicação vazio. Ela substitui o histórico an
 
 ## Worker persistente
 
-`deno task --config backend/deno.json worker` não recebe flags. Ele lê `backend/.env`, publica heartbeat a cada 30 segundos e procura solicitações ao iniciar e a cada 1 hora após cada ciclo. Durante a execução, renova o lease a cada 30 segundos. Após 120 segundos sem renovação, o próximo processo interrompe o run antigo; commits com o token antigo são recusados. Solicitações interrompidas não são reexecutadas automaticamente.
+`deno task --config backend/deno.json worker` não recebe flags. Ele lê `backend/.env`, publica heartbeat a cada 30 segundos e procura solicitações ao iniciar e 30 segundos após cada ciclo. Durante a execução, renova o lease a cada 30 segundos. Após 120 segundos sem renovação, o próximo processo interrompe o run antigo; commits com o token antigo são recusados. Solicitações interrompidas não são reexecutadas automaticamente.
 
 ### Coleta agendada no worker
 
-A baseline já inclui o agendamento. O worker agenda coletas diariamente às **06:00, 14:00 e 22:00 no fuso America/Sao_Paulo**, usando o relógio do banco. Não precisa instalar cron no computador nem habilitar pg_cron.
+Em **Buscas salvas**, edite a busca e use **Agendamento** para escolher os horários diários no fuso de Brasília. O padrão de imóveis é **06:00, 14:00 e 22:00**. A opção **Somente manual** deixa a busca ativa para coletas sob demanda. O worker usa o relógio do banco.
 
-Em cada ciclo, o worker chama `enqueue_scheduled_crawl` com sua credencial de servidor. A função coloca uma solicitação na mesma fila de “Coletar agora”, com o horário e todas as buscas habilitadas. Depois, `claim_crawl_job` assume o mesmo job e registra seus resultados. O frontend pode ficar fechado.
+Em cada ciclo, o worker coloca na fila as buscas habilitadas com coleta devida. Buscas do mesmo tipo e horário podem compartilhar uma execução. Para rodar uma única busca manualmente, abra **Buscas salvas → Imóveis** e clique em **Coletar agora** na busca ativa desejada. `claim_crawl_job` assume as solicitações da fila e registra os resultados em **Execuções**. O frontend pode ficar fechado.
 
-O agendamento começa após aplicar a migração e reiniciar `deno task --config backend/deno.json worker`. Ao iniciar ou retornar de um período offline, o worker faz uma única coleta de recuperação para o horário agendado mais recente, inclusive se esse horário foi no dia anterior. Não acumula todas as coletas perdidas. A chave persistida impede repetir o mesmo horário após reinícios ou com múltiplos workers. Uma fila ocupada adia a nova solicitação até haver espaço. A coleta agendada exige pelo menos uma busca habilitada. Uma falha no agendamento não impede o processamento de solicitações manuais.
+O agendamento começa após aplicar a migração e reiniciar `deno task --config backend/deno.json worker`. Ao voltar de um período offline, o worker recupera o horário pendente mais recente de cada busca, inclusive se caiu no dia anterior. O registro da execução evita repetir uma busca no mesmo horário após reinícios ou com múltiplos workers. Uma fila ocupada adia a nova solicitação até haver espaço. Alterações de horário valem para futuras coletas.
 
-O worker precisa estar em execução e o computador acordado para iniciar coletas. Ele verifica o agendamento ao iniciar e 1 hora após terminar cada ciclo; pedidos manuais e horários agendados podem esperar até 1 hora pela próxima consulta, além do tempo de uma coleta em andamento. Não mantenha os antigos timers de coleta do sistema ativos junto desse agendamento, pois eles criam execuções independentes. A validação continua sendo um comando/timer separado.
+O worker precisa estar em execução e o computador acordado para iniciar coletas. Ele verifica o agendamento ao iniciar e 30 segundos após terminar cada ciclo. Pedidos manuais e horários agendados podem esperar até 30 segundos pela próxima consulta, além do tempo de uma coleta em andamento. Não mantenha os antigos timers de coleta do sistema ativos junto desse agendamento, pois eles criam execuções independentes. A validação continua sendo um comando/timer separado.
 
 Para manter somente a fila manual ou continuar usando timers externos, defina `WORKER_SCHEDULE_ENABLED=false` no `backend/.env` e reinicie o worker. O padrão é agendamento habilitado.
 

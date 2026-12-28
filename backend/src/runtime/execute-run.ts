@@ -1,23 +1,20 @@
-import type {
-  CommandKind,
-  Dependencies,
-  EmailState,
-  JobResult,
-} from '../ports.ts';
-import { sanitizeDiagnostic } from '../../platform/diagnostics.ts';
-import { logger, withLogContext } from '../../platform/logger.ts';
-import { collectProperties } from './collect-properties.ts';
-import { validateProperties } from './validate-properties.ts';
-import { notifyNewProperties } from './notify-new-properties.ts';
+import type { CommandKind, JobResult, WorkerDependencies } from './ports.ts';
+import { sanitizeDiagnostic } from '../platform/diagnostics.ts';
+import { logger, withLogContext } from '../platform/logger.ts';
+import { collectProperties } from '../property/application/collect-properties.ts';
+import { validateProperties } from '../property/application/validate-properties.ts';
+import { notifyNewProperties } from '../property/application/notify-new-properties.ts';
+import type { EmailState } from '../property/ports.ts';
+import { collectFlights } from '../flight/collect.ts';
 
 export async function executeRun(
   kind: CommandKind,
-  deps: Dependencies,
+  deps: WorkerDependencies,
 ): Promise<JobResult> {
   return await withLogContext({ command: kind }, async () => {
     let run;
     try {
-      run = await deps.store.claim(kind);
+      run = await deps.store.claim(kind, !!deps.flights);
     } catch (e) {
       logger.error('run.claim_failed', e);
       throw e;
@@ -54,16 +51,23 @@ export async function executeRun(
         }, 30000);
         let email: EmailState = 'not_needed';
         try {
-          const result = run.kind === 'validate'
+          const result = run.kind === 'flight_collect'
+            ? await collectFlights(run, deps.flights, controller.signal)
+            : run.kind === 'validate'
             ? await validateProperties(run, deps, controller.signal)
             : await collectProperties(run, deps, controller.signal);
           const validation = 'health' in result ? result : null;
           const { successes, failures } = result;
-          if ('notifications' in result && result.notifications) {
+          if (
+            run.kind !== 'flight_collect' && 'notifications' in result &&
+            result.notifications
+          ) {
             email = await notifyNewProperties(
-              run,
               result.notifications,
-              deps,
+              {
+                sendEmail: deps.sendEmail,
+                renewLease: () => deps.store.renew(run),
+              },
               controller.signal,
             );
           }

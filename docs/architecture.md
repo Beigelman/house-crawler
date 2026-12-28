@@ -11,9 +11,13 @@ flowchart LR
   Browser --> DB[(Supabase: RLS, fila e RPCs)]
   Entry[Comando Deno] --> Runtime[Composição / polling]
   Runtime --> Run[executeRun]
+  Run --> Queue[Supabase worker store]
+  Queue --> DB
   Run --> Collect[collectProperties]
   Run --> Validate[validateProperties]
   Run --> Notify[notifyNewProperties]
+  Run --> Flights[collectFlights]
+  Flights --> DB
   Collect --> Provider[Provider do portal]
   Validate --> Provider
   Collect --> Store[Supabase property store]
@@ -34,11 +38,12 @@ flowchart LR
 | Fila e histórico na interface     | `frontend/src/features/runs/`                                 |
 | Inicialização dos comandos        | `backend/src/runtime/main.ts`                                 |
 | Integrações concretas             | `backend/src/runtime/dependencies.ts`                         |
-| Ciclo completo de execução        | `backend/src/property/application/execute-run.ts`             |
+| Ciclo completo de execução        | `backend/src/runtime/execute-run.ts`                          |
+| Fila, lease e agendamento          | `backend/src/runtime/supabase-worker-store.ts`                |
 | Regras de correspondência         | `backend/src/property/domain/matches-profile.ts`              |
 | Scraping e atributos do anúncio   | `backend/src/property/providers/`                             |
 | Contrato de persistência          | `backend/src/property/ports.ts`                               |
-| Tabelas e RPCs usados pelo worker | `backend/src/property/persistence/supabase-property-store.ts` |
+| Persistência de imóveis           | `backend/src/property/persistence/supabase-property-store.ts` |
 | Banco e invariantes               | [database.md](database.md)                                    |
 
 ## Fluxo de uma coleta
@@ -53,8 +58,10 @@ flowchart LR
    A renovação é encerrada em `finally`.
 
 A validação usa o mesmo coordenador, mas chama `validateProperties` para verificar
-os imóveis já persistidos. O polling publica heartbeat, tenta enfileirar a coleta
-agendada e processa solicitações. Falha de agendamento não impede a fila manual.
+os imóveis já persistidos. As coletas de voos usam a mesma fila e o mesmo lease,
+com execução em `flight/collect.ts`. O polling publica heartbeat, tenta enfileirar
+a coleta agendada e processa solicitações. Falha de agendamento não impede a fila
+manual.
 
 ## Limites dos módulos
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { pollWorker } from '../../src/runtime/poll-worker.ts';
-import { type Store } from '../../src/property/ports.ts';
+import type { WorkerStore } from '../../src/runtime/ports.ts';
 
 for (const schedulerFails of [false, true]) {
   Deno.test(`SCHED-05 polling schedules before claim and handles scheduler failure=${schedulerFails}`, async () => {
@@ -8,7 +8,7 @@ for (const schedulerFails of [false, true]) {
     let stopped = false;
     let queued = schedulerFails ? 'manual' : '';
     let completed = '';
-    const store: Store = {
+    const store: WorkerStore = {
       heartbeat: () => Promise.resolve(),
       schedule: () => {
         events.push('schedule');

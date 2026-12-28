@@ -1,13 +1,9 @@
-export type Json =
-  | string
-  | number
-  | boolean
-  | null
-  | { [key: string]: Json | undefined }
-  | Json[];
+export type Json = string | number | boolean | null | {
+  [key: string]: Json | undefined;
+} | Json[];
 
 export type Database = {
-  graphql_public: {
+  'graphql_public': {
     Tables: {
       [_ in never]: never;
     };
@@ -15,12 +11,12 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      graphql: {
+      'graphql': {
         Args: {
-          extensions?: Json;
-          operationName?: string;
-          query?: string;
-          variables?: Json;
+          'extensions'?: Json;
+          'operationName'?: string;
+          'query'?: string;
+          'variables'?: Json;
         };
         Returns: Json;
       };
@@ -32,92 +28,94 @@ export type Database = {
       [_ in never]: never;
     };
   };
-  public: {
+  'public': {
     Tables: {
-      crawl_jobs: {
+      'crawl_jobs': {
         Row: {
-          created_at: string;
-          email_state: string;
-          error_category: string | null;
-          finished_at: string | null;
-          id: string;
-          kind: string;
-          request_key: string | null;
-          requested_by: string | null;
-          scheduled_at: string | null;
-          search_ids: string[];
-          search_snapshot: Json;
-          started_at: string | null;
-          state: string;
-          trigger: string;
+          'created_at': string;
+          'email_state': string;
+          'error_category': string | null;
+          'finished_at': string | null;
+          'id': string;
+          'kind': string;
+          'request_key': string | null;
+          'requested_by': string | null;
+          'scheduled_at': string | null;
+          'search_ids': (string)[];
+          'search_snapshot': NonNullable<Json>;
+          'started_at': string | null;
+          'state': string;
+          'trigger': string;
         };
+        ComputedFields: never;
         Insert: {
-          created_at?: string;
-          email_state?: string;
-          error_category?: string | null;
-          finished_at?: string | null;
-          id?: string;
-          kind?: string;
-          request_key?: string | null;
-          requested_by?: string | null;
-          scheduled_at?: string | null;
-          search_ids?: string[];
-          search_snapshot?: Json;
-          started_at?: string | null;
-          state?: string;
-          trigger?: string;
+          'created_at'?: string;
+          'email_state'?: string;
+          'error_category'?: string | null;
+          'finished_at'?: string | null;
+          'id'?: string;
+          'kind'?: string;
+          'request_key'?: string | null;
+          'requested_by'?: string | null;
+          'scheduled_at'?: string | null;
+          'search_ids'?: (string)[];
+          'search_snapshot'?: NonNullable<Json>;
+          'started_at'?: string | null;
+          'state'?: string;
+          'trigger'?: string;
         };
         Update: {
-          created_at?: string;
-          email_state?: string;
-          error_category?: string | null;
-          finished_at?: string | null;
-          id?: string;
-          kind?: string;
-          request_key?: string | null;
-          requested_by?: string | null;
-          scheduled_at?: string | null;
-          search_ids?: string[];
-          search_snapshot?: Json;
-          started_at?: string | null;
-          state?: string;
-          trigger?: string;
+          'created_at'?: string;
+          'email_state'?: string;
+          'error_category'?: string | null;
+          'finished_at'?: string | null;
+          'id'?: string;
+          'kind'?: string;
+          'request_key'?: string | null;
+          'requested_by'?: string | null;
+          'scheduled_at'?: string | null;
+          'search_ids'?: (string)[];
+          'search_snapshot'?: NonNullable<Json>;
+          'started_at'?: string | null;
+          'state'?: string;
+          'trigger'?: string;
         };
         Relationships: [];
       };
-      crawl_source_runs: {
+      'crawl_source_runs': {
         Row: {
-          count: number;
-          error_category: string | null;
-          id: number;
-          job_id: string;
-          listing_check_result: string | null;
-          listing_url: string | null;
-          outcome: string;
-          search_id: string | null;
-          source: string;
+          'count': number;
+          'error_category': string | null;
+          'id': number;
+          'job_id': string;
+          'listing_check_result': string | null;
+          'listing_url': string | null;
+          'outcome': string;
+          'search_id': string | null;
+          'source': string;
         };
+        ComputedFields: never;
         Insert: {
-          count?: number;
-          error_category?: string | null;
-          id?: never;
-          job_id: string;
-          listing_check_result?: string | null;
-          listing_url?: string | null;
-          outcome: string;
-          search_id?: string | null;
-          source: string;
+          'count'?: number;
+          'error_category'?: string | null;
+          'id'?: never;
+          'job_id': string;
+          'listing_check_result'?: string | null;
+          'listing_url'?: string | null;
+          'outcome': string;
+          'search_id'?: string | null;
+          'source': string;
         };
         Update: {
-          count?: number;
-          error_category?: string | null;
-          id?: never;
-          job_id?: string;
-          listing_check_result?: string | null;
-          listing_url?: string | null;
-          outcome?: string;
-          search_id?: string | null;
-          source?: string;
+          'count'?: number;
+          'error_category'?: string | null;
+          'id'?: never;
+          'job_id'?: string;
+          'listing_check_result'?: string | null;
+          'listing_url'?: string | null;
+          'outcome'?: string;
+          'search_id'?: string | null;
+          'source'?: string;
         };
         Relationships: [
           {
@@ -136,24 +134,159 @@ export type Database = {
           },
         ];
       };
-      listing_marks: {
+      'flight_price_observations': {
         Row: {
-          listing_id: string;
-          note: string | null;
-          status: string | null;
-          user_id: string;
+          'currency': string;
+          'price_cents': number;
+          'run_id': number;
+          'segments': NonNullable<Json>;
+          'service': string;
         };
+        ComputedFields: never;
         Insert: {
-          listing_id: string;
-          note?: string | null;
-          status?: string | null;
-          user_id: string;
+          'currency'?: string;
+          'price_cents': number;
+          'run_id': number;
+          'segments': NonNullable<Json>;
+          'service': string;
         };
         Update: {
-          listing_id?: string;
-          note?: string | null;
-          status?: string | null;
-          user_id?: string;
+          'currency'?: string;
+          'price_cents'?: number;
+          'run_id'?: number;
+          'segments'?: NonNullable<Json>;
+          'service'?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'flight_price_observations_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'flight_source_runs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      'flight_searches': {
+        Row: {
+          'adults': number;
+          'cabin': string;
+          'enabled': boolean;
+          'first_departure': string;
+          'id': string;
+          'legs': NonNullable<Json>;
+          'name': string;
+          'origin_zone': string;
+          'revision': number;
+          'schedule_since': string;
+          'schedule_times': (string)[];
+          'tap_only': boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          'adults'?: number;
+          'cabin'?: string;
+          'enabled'?: boolean;
+          'first_departure': string;
+          'id'?: string;
+          'legs': NonNullable<Json>;
+          'name': string;
+          'origin_zone'?: string;
+          'revision'?: number;
+          'schedule_since'?: string;
+          'schedule_times'?: (string)[];
+          'tap_only'?: boolean;
+        };
+        Update: {
+          'adults'?: number;
+          'cabin'?: string;
+          'enabled'?: boolean;
+          'first_departure'?: string;
+          'id'?: string;
+          'legs'?: NonNullable<Json>;
+          'name'?: string;
+          'origin_zone'?: string;
+          'revision'?: number;
+          'schedule_since'?: string;
+          'schedule_times'?: (string)[];
+          'tap_only'?: boolean;
+        };
+        Relationships: [];
+      };
+      'flight_source_runs': {
+        Row: {
+          'error_category': string | null;
+          'id': number;
+          'job_id': string;
+          'leg': number;
+          'observed_at': string;
+          'outcome': string;
+          'requests': number;
+          'revision': number;
+          'search_id': string;
+          'source': string;
+        };
+        ComputedFields: never;
+        Insert: {
+          'error_category'?: string | null;
+          'id'?: never;
+          'job_id': string;
+          'leg': number;
+          'observed_at'?: string;
+          'outcome': string;
+          'requests': number;
+          'revision': number;
+          'search_id': string;
+          'source': string;
+        };
+        Update: {
+          'error_category'?: string | null;
+          'id'?: never;
+          'job_id'?: string;
+          'leg'?: number;
+          'observed_at'?: string;
+          'outcome'?: string;
+          'requests'?: number;
+          'revision'?: number;
+          'search_id'?: string;
+          'source'?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'flight_source_runs_job_id_fkey';
+            columns: ['job_id'];
+            isOneToOne: false;
+            referencedRelation: 'crawl_jobs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'flight_source_runs_search_id_fkey';
+            columns: ['search_id'];
+            isOneToOne: false;
+            referencedRelation: 'flight_searches';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      'listing_marks': {
+        Row: {
+          'listing_id': string;
+          'note': string | null;
+          'status': string | null;
+          'user_id': string;
+        };
+        ComputedFields: never;
+        Insert: {
+          'listing_id': string;
+          'note'?: string | null;
+          'status'?: string | null;
+          'user_id': string;
+        };
+        Update: {
+          'listing_id'?: string;
+          'note'?: string | null;
+          'status'?: string | null;
+          'user_id'?: string;
         };
         Relationships: [
           {
@@ -172,27 +305,28 @@ export type Database = {
           },
         ];
       };
-      listing_price_history: {
+      'listing_price_history': {
         Row: {
-          id: number;
-          job_id: string;
-          listing_id: string;
-          price_cents: number;
-          seen_at: string;
+          'id': number;
+          'job_id': string;
+          'listing_id': string;
+          'price_cents': number;
+          'seen_at': string;
         };
+        ComputedFields: never;
         Insert: {
-          id?: never;
-          job_id: string;
-          listing_id: string;
-          price_cents: number;
-          seen_at?: string;
+          'id'?: never;
+          'job_id': string;
+          'listing_id': string;
+          'price_cents': number;
+          'seen_at'?: string;
         };
         Update: {
-          id?: never;
-          job_id?: string;
-          listing_id?: string;
-          price_cents?: number;
-          seen_at?: string;
+          'id'?: never;
+          'job_id'?: string;
+          'listing_id'?: string;
+          'price_cents'?: number;
+          'seen_at'?: string;
         };
         Relationships: [
           {
@@ -218,141 +352,150 @@ export type Database = {
           },
         ];
       };
-      listings: {
+      'listings': {
         Row: {
-          area_m2: number | null;
-          availability: string;
-          bedrooms: number | null;
-          first_seen_at: string;
-          has_elevator: boolean | null;
-          has_parking: boolean | null;
-          id: string;
-          last_check_result: string;
-          last_checked_at: string | null;
-          last_seen_at: string | null;
-          neighborhood: string | null;
-          photo_url: string | null;
-          price_cents: number | null;
-          price_observed_at: string | null;
-          removed_at: string | null;
-          source: string;
-          source_listing_id: string | null;
-          suites: number | null;
-          title: string;
-          url: string;
+          'area_m2': number | null;
+          'availability': string;
+          'bedrooms': number | null;
+          'first_seen_at': string;
+          'has_elevator': boolean | null;
+          'has_parking': boolean | null;
+          'id': string;
+          'last_check_result': string;
+          'last_checked_at': string | null;
+          'last_seen_at': string | null;
+          'neighborhood': string | null;
+          'photo_url': string | null;
+          'price_cents': number | null;
+          'price_observed_at': string | null;
+          'removed_at': string | null;
+          'source': string;
+          'source_listing_id': string | null;
+          'suites': number | null;
+          'title': string;
+          'url': string;
         };
+        ComputedFields: never;
         Insert: {
-          area_m2?: number | null;
-          availability?: string;
-          bedrooms?: number | null;
-          first_seen_at?: string;
-          has_elevator?: boolean | null;
-          has_parking?: boolean | null;
-          id?: string;
-          last_check_result?: string;
-          last_checked_at?: string | null;
-          last_seen_at?: string | null;
-          neighborhood?: string | null;
-          photo_url?: string | null;
-          price_cents?: number | null;
-          price_observed_at?: string | null;
-          removed_at?: string | null;
-          source: string;
-          source_listing_id?: string | null;
-          suites?: number | null;
-          title: string;
-          url: string;
+          'area_m2'?: number | null;
+          'availability'?: string;
+          'bedrooms'?: number | null;
+          'first_seen_at'?: string;
+          'has_elevator'?: boolean | null;
+          'has_parking'?: boolean | null;
+          'id'?: string;
+          'last_check_result'?: string;
+          'last_checked_at'?: string | null;
+          'last_seen_at'?: string | null;
+          'neighborhood'?: string | null;
+          'photo_url'?: string | null;
+          'price_cents'?: number | null;
+          'price_observed_at'?: string | null;
+          'removed_at'?: string | null;
+          'source': string;
+          'source_listing_id'?: string | null;
+          'suites'?: number | null;
+          'title': string;
+          'url': string;
         };
         Update: {
-          area_m2?: number | null;
-          availability?: string;
-          bedrooms?: number | null;
-          first_seen_at?: string;
-          has_elevator?: boolean | null;
-          has_parking?: boolean | null;
-          id?: string;
-          last_check_result?: string;
-          last_checked_at?: string | null;
-          last_seen_at?: string | null;
-          neighborhood?: string | null;
-          photo_url?: string | null;
-          price_cents?: number | null;
-          price_observed_at?: string | null;
-          removed_at?: string | null;
-          source?: string;
-          source_listing_id?: string | null;
-          suites?: number | null;
-          title?: string;
-          url?: string;
+          'area_m2'?: number | null;
+          'availability'?: string;
+          'bedrooms'?: number | null;
+          'first_seen_at'?: string;
+          'has_elevator'?: boolean | null;
+          'has_parking'?: boolean | null;
+          'id'?: string;
+          'last_check_result'?: string;
+          'last_checked_at'?: string | null;
+          'last_seen_at'?: string | null;
+          'neighborhood'?: string | null;
+          'photo_url'?: string | null;
+          'price_cents'?: number | null;
+          'price_observed_at'?: string | null;
+          'removed_at'?: string | null;
+          'source'?: string;
+          'source_listing_id'?: string | null;
+          'suites'?: number | null;
+          'title'?: string;
+          'url'?: string;
         };
         Relationships: [];
       };
-      saved_searches: {
+      'saved_searches': {
         Row: {
-          bedrooms: number[];
-          created_at: string;
-          enabled: boolean;
-          has_elevator: boolean | null;
-          has_parking: boolean | null;
-          id: string;
-          max_area_m2: number;
-          max_price_cents: number;
-          min_area_m2: number;
-          min_price_cents: number;
-          min_suites: number;
-          name: string;
-          neighborhoods: string[];
-          notification_emails: string[];
-          sources: string[];
+          'bedrooms': (number)[];
+          'created_at': string;
+          'enabled': boolean;
+          'has_elevator': boolean | null;
+          'has_parking': boolean | null;
+          'id': string;
+          'max_area_m2': number;
+          'max_price_cents': number;
+          'min_area_m2': number;
+          'min_price_cents': number;
+          'min_suites': number;
+          'name': string;
+          'neighborhoods': (string)[];
+          'notification_emails': (string)[];
+          'schedule_since': string;
+          'schedule_times': (string)[];
+          'sources': (string)[];
         };
+        ComputedFields: never;
         Insert: {
-          bedrooms: number[];
-          created_at?: string;
-          enabled?: boolean;
-          has_elevator?: boolean | null;
-          has_parking?: boolean | null;
-          id?: string;
-          max_area_m2: number;
-          max_price_cents: number;
-          min_area_m2: number;
-          min_price_cents: number;
-          min_suites: number;
-          name: string;
-          neighborhoods: string[];
-          notification_emails?: string[];
-          sources: string[];
+          'bedrooms': (number)[];
+          'created_at'?: string;
+          'enabled'?: boolean;
+          'has_elevator'?: boolean | null;
+          'has_parking'?: boolean | null;
+          'id'?: string;
+          'max_area_m2': number;
+          'max_price_cents': number;
+          'min_area_m2': number;
+          'min_price_cents': number;
+          'min_suites': number;
+          'name': string;
+          'neighborhoods': (string)[];
+          'notification_emails'?: (string)[];
+          'schedule_since'?: string;
+          'schedule_times'?: (string)[];
+          'sources': (string)[];
         };
         Update: {
-          bedrooms?: number[];
-          created_at?: string;
-          enabled?: boolean;
-          has_elevator?: boolean | null;
-          has_parking?: boolean | null;
-          id?: string;
-          max_area_m2?: number;
-          max_price_cents?: number;
-          min_area_m2?: number;
-          min_price_cents?: number;
-          min_suites?: number;
-          name?: string;
-          neighborhoods?: string[];
-          notification_emails?: string[];
-          sources?: string[];
+          'bedrooms'?: (number)[];
+          'created_at'?: string;
+          'enabled'?: boolean;
+          'has_elevator'?: boolean | null;
+          'has_parking'?: boolean | null;
+          'id'?: string;
+          'max_area_m2'?: number;
+          'max_price_cents'?: number;
+          'min_area_m2'?: number;
+          'min_price_cents'?: number;
+          'min_suites'?: number;
+          'name'?: string;
+          'neighborhoods'?: (string)[];
+          'notification_emails'?: (string)[];
+          'schedule_since'?: string;
+          'schedule_times'?: (string)[];
+          'sources'?: (string)[];
         };
         Relationships: [];
       };
     };
     Views: {
-      crawl_run_source_summaries: {
+      'crawl_run_source_summaries': {
         Row: {
-          count: number | null;
-          error_category: string | null;
-          id: number | null;
-          inconclusive: number | null;
-          job_id: string | null;
-          outcome: string | null;
-          source: string | null;
+          'count': number | null;
+          'error_category': string | null;
+          'id': number | null;
+          'inconclusive': number | null;
+          'job_id': string;
+          'outcome': string | null;
+          'source': string;
         };
+        ComputedFields: never;
         Relationships: [
           {
             foreignKeyName: 'crawl_source_runs_job_id_fkey';
@@ -363,92 +506,131 @@ export type Database = {
           },
         ];
       };
-      listing_comparisons: {
+      'listing_comparisons': {
         Row: {
-          area_m2: number | null;
-          availability: string | null;
-          bedrooms: number | null;
-          cohort: string | null;
-          comparison_at: string | null;
-          discount_pct: number | null;
-          first_seen_at: string | null;
-          has_elevator: boolean | null;
-          has_parking: boolean | null;
-          id: string | null;
-          last_check_result: string | null;
-          last_checked_at: string | null;
-          last_seen_at: string | null;
-          median_m2: number | null;
-          neighborhood: string | null;
-          peer_count: number | null;
-          photo_url: string | null;
-          price_cents: number | null;
-          price_observed_at: string | null;
-          removed_at: string | null;
-          source: string | null;
-          source_listing_id: string | null;
-          suites: number | null;
-          title: string | null;
-          url: string | null;
+          'area_m2': number | null;
+          'availability': string;
+          'bedrooms': number | null;
+          'cohort': string | null;
+          'comparison_at': string | null;
+          'discount_pct': number | null;
+          'first_seen_at': string;
+          'has_elevator': boolean | null;
+          'has_parking': boolean | null;
+          'id': string;
+          'last_check_result': string;
+          'last_checked_at': string | null;
+          'last_seen_at': string | null;
+          'median_m2': number | null;
+          'neighborhood': string | null;
+          'peer_count': number | null;
+          'photo_url': string | null;
+          'price_cents': number | null;
+          'price_observed_at': string | null;
+          'removed_at': string | null;
+          'source': string;
+          'source_listing_id': string | null;
+          'suites': number | null;
+          'title': string;
+          'url': string;
         };
+        ComputedFields: never;
         Relationships: [];
       };
     };
     Functions: {
-      claim_crawl_job: { Args: { p_kind: string }; Returns: Json };
-      enqueue_crawl: {
-        Args: { request_key: string; search_ids: string[] };
+      'claim_crawl_job': { Args: { 'p_kind': string }; Returns: Json };
+      'enqueue_crawl': {
+        Args: { 'request_key': string; 'search_ids': (string)[] };
         Returns: Json;
       };
-      enqueue_scheduled_crawl: { Args: never; Returns: Json };
-      finish_crawl_job: {
+      'enqueue_flight': {
+        Args: { 'p_key': string; 'p_search': string };
+        Returns: string;
+      };
+      'enqueue_scheduled_crawl': {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      'finish_crawl_job': {
         Args: {
-          p_email: string;
-          p_error?: string;
-          p_job: string;
-          p_state: string;
-          p_token: number;
+          'p_email': string;
+          'p_error'?: string;
+          'p_job': string;
+          'p_state': string;
+          'p_token': number;
         };
         Returns: undefined;
       };
-      record_crawl_source: {
+      'flight_status': { Args: Record<PropertyKey, never>; Returns: string };
+      'poll_flight_schedule': {
+        Args: { 'p_scheduled': boolean };
+        Returns: Json;
+      };
+      'poll_search_schedules': {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      'record_crawl_source': {
         Args: {
-          p_count: number;
-          p_error: string;
-          p_job: string;
-          p_outcome: string;
-          p_search: string;
-          p_source: string;
-          p_token: number;
+          'p_count': number;
+          'p_error': string;
+          'p_job': string;
+          'p_outcome': string;
+          'p_search': string;
+          'p_source': string;
+          'p_token': number;
         };
         Returns: undefined;
       };
-      record_listing_validation: {
+      'record_listing_validation': {
         Args: {
-          p_job: string;
-          p_reason: string;
-          p_result: string;
-          p_token: number;
-          p_url: string;
+          'p_job': string;
+          'p_reason': string;
+          'p_result': string;
+          'p_token': number;
+          'p_url': string;
         };
         Returns: undefined;
       };
-      record_worker_heartbeat: { Args: never; Returns: undefined };
-      renew_worker_lease: {
-        Args: { p_job: string; p_token: number };
+      'record_worker_heartbeat': {
+        Args: Record<PropertyKey, never>;
         Returns: undefined;
       };
-      save_listing_batch: {
+      'renew_worker_lease': {
+        Args: { 'p_job': string; 'p_token': number };
+        Returns: undefined;
+      };
+      'reserve_flight_request': {
+        Args: { 'p_job': string; 'p_limit': number; 'p_token': number };
+        Returns: boolean;
+      };
+      'save_flight_result': {
         Args: {
-          p_items: Json;
-          p_job: string;
-          p_search?: string;
-          p_token: number;
+          'p_error': string;
+          'p_job': string;
+          'p_leg': number;
+          'p_quotes': Json;
+          'p_requests': number;
+          'p_search': string;
+          'p_token': number;
+        };
+        Returns: undefined;
+      };
+      'save_listing_batch': {
+        Args: {
+          'p_items': Json;
+          'p_job': string;
+          'p_search'?: string;
+          'p_token': number;
         };
         Returns: Json;
       };
-      seed_saved_search: { Args: never; Returns: undefined };
-      worker_health: { Args: never; Returns: string };
+      'seed_saved_search': {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
+      'worker_health': { Args: Record<PropertyKey, never>; Returns: string };
     };
     Enums: {
       [_ in never]: never;
@@ -479,9 +661,8 @@ export type Tables<
       ]
     )
     : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-} ? (
+> = DefaultSchemaTableNameOrOptions extends
+  { schema: keyof DatabaseWithoutInternals } ? (
     & DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']][
       'Tables'
     ]
@@ -492,13 +673,11 @@ export type Tables<
     Row: infer R;
   } ? R
   : never
-  : DefaultSchemaTableNameOrOptions extends keyof (
-    & DefaultSchema['Tables']
-    & DefaultSchema['Views']
-  ) ? (
-      & DefaultSchema['Tables']
-      & DefaultSchema['Views']
-    )[DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends
+    keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    ? (DefaultSchema['Tables'] & DefaultSchema['Views'])[
+      DefaultSchemaTableNameOrOptions
+    ] extends {
       Row: infer R;
     } ? R
     : never
@@ -514,9 +693,9 @@ export type TablesInsert<
       'Tables'
     ]
     : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-} ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']][
+> = DefaultSchemaTableNameOrOptions extends
+  { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']][
     'Tables'
   ][TableName] extends {
     Insert: infer I;
@@ -539,9 +718,9 @@ export type TablesUpdate<
       'Tables'
     ]
     : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-} ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']][
+> = DefaultSchemaTableNameOrOptions extends
+  { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']][
     'Tables'
   ][TableName] extends {
     Update: infer U;
@@ -564,9 +743,9 @@ export type Enums<
       'Enums'
     ]
     : never = never,
-> = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-} ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][
+> = DefaultSchemaEnumNameOrOptions extends
+  { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][
     EnumName
   ]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
@@ -583,9 +762,9 @@ export type CompositeTypes<
       PublicCompositeTypeNameOrOptions['schema']
     ]['CompositeTypes']
     : never = never,
-> = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-} ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']][
+> = PublicCompositeTypeNameOrOptions extends
+  { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']][
     'CompositeTypes'
   ][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends
@@ -594,10 +773,10 @@ export type CompositeTypes<
   : never;
 
 export const Constants = {
-  graphql_public: {
+  'graphql_public': {
     Enums: {},
   },
-  public: {
+  'public': {
     Enums: {},
   },
 } as const;

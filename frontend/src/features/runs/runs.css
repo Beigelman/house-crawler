@@ -1,25 +1,3 @@
-.collect { position: relative; }
-
-.collect > span {
-  position: absolute;
-  z-index: 2;
-  top: calc(100% + 6px);
-  right: 0;
-  width: 235px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--surface);
-  box-shadow: var(--shadow-raised);
-  font-size: 0.86rem;
-}
-
-.collect > span a {
-  display: block;
-  margin-top: 5px;
-  font-weight: 650;
-}
-
 .runs {
   display: grid;
   gap: 14px;
@@ -62,8 +40,8 @@
 .active-run .badge { margin-left: auto; }
 
 .runs .badge[data-status='succeeded'] {
-  background: var(--green-soft);
-  color: var(--green-dark);
+  background: var(--success-soft);
+  color: var(--success);
 }
 
 .runs .badge[data-status='partial'] {
@@ -85,10 +63,6 @@
   border-radius: 8px;
   background: var(--surface-soft);
   font-size: 0.83rem;
-}
-
-@media (max-width: 760px) {
-  .collect > span { right: -40px; }
 }
 
 @media (max-width: 400px) {

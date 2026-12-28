@@ -1,7 +1,7 @@
 // deno-lint-ignore-file require-await
 // Async provider/store doubles implement the production promise boundary.
 import assert from 'node:assert/strict';
-import { executeRun } from '../../src/property/application/execute-run.ts';
+import { executeRun } from '../../src/runtime/execute-run.ts';
 import { exitCode } from '../../src/runtime/exit-code.ts';
 import { pollWorker } from '../../src/runtime/poll-worker.ts';
 import { sanitizeDiagnostic } from '../../src/platform/diagnostics.ts';
@@ -33,7 +33,7 @@ Deno.test('AC31 all profile requirements use observed attributes', () => {
   }
   assert.equal(matchesProfile({ ...listing, area_m2: 80 }, params), false);
 });
-Deno.test('AC37 worker polls hourly while keeping the heartbeat fresh', async () => {
+Deno.test('AC37 worker checks each queue and refreshes heartbeat every 30 seconds while idle', async () => {
   const h = harness();
   let polls = 0;
   let heartbeats = 0;
@@ -56,9 +56,8 @@ Deno.test('AC37 worker polls hourly while keeping the heartbeat fresh', async ()
     shouldStop: () => polls === 2,
   });
   assert.equal(polls, 2);
-  assert.ok(heartbeats > polls);
-  assert.equal(sleeps.reduce((sum, ms) => sum + ms, 0), 3600000);
-  assert.ok(sleeps.every((x) => x <= 30000));
+  assert.equal(heartbeats, polls);
+  assert.deepEqual(sleeps, [30000]);
 });
 Deno.test('AC41 worker continues without browser connection', async () => {
   const h = harness();

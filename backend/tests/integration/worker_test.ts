@@ -3,13 +3,13 @@ import { matchesProfile } from '../../src/property/domain/matches-profile.ts';
 import { fromSearchRow } from '../../../shared/search.ts';
 import assert from 'node:assert/strict';
 import type { ScrapedListing } from '../../../shared/property.ts';
-import { executeRun } from '../../src/property/application/execute-run.ts';
+import { executeRun } from '../../src/runtime/execute-run.ts';
 import { pollWorker } from '../../src/runtime/poll-worker.ts';
 import { listing } from '../support/property-fixtures.ts';
 // Boundary regressions use the production persistence adapter, not callback counts.
 const local = await import('../support/local.ts');
-const { propertyStore } = await import(
-  '../../src/property/persistence/supabase-property-store.ts'
+const { workerStore } = await import(
+  '../../src/runtime/supabase-worker-store.ts'
 );
 const boundary = (name: string, fn: () => Promise<void>) =>
   Deno.test({
@@ -23,7 +23,7 @@ const boundary = (name: string, fn: () => Promise<void>) =>
   });
 function realDeps(properties: ScrapedListing[] = [listing]) {
   return {
-    store: propertyStore(local.admin),
+    store: workerStore(local.admin),
     providers: () => ({
       collect: () =>
         Promise.resolve({ properties, outcome: 'succeeded', error: null }),

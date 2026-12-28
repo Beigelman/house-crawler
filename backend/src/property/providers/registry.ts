@@ -1,8 +1,8 @@
 import { DfImoveisProvider } from './df-imoveis.ts';
 import { WimoveisProvider } from './wimoveis.ts';
-import type { Dependencies } from '../ports.ts';
+import type { PropertyDependencies } from '../ports.ts';
 
-export const createProvider: Dependencies['providers'] = (
+export const createProvider: PropertyDependencies['providers'] = (
   id,
   params,
   signal,

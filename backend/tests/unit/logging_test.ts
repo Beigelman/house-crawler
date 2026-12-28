@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { logger, withLogContext } from '../../src/platform/logger.ts';
 import { fetchWithRetry } from '../../src/platform/http-client.ts';
 import { PropertyProvider } from '../../src/property/providers/base-property-provider.ts';
-import { executeRun } from '../../src/property/application/execute-run.ts';
+import { executeRun } from '../../src/runtime/execute-run.ts';
 import { harness, listing, params } from '../support/property-fixtures.ts';
 
 // deno-lint-ignore no-explicit-any

@@ -9,10 +9,25 @@ A baseline em `backend/supabase/migrations/` instala um banco novo. Ela substitu
 | `public.listings` | Anúncios dos portais, com UUID interno, URL única, identificador opcional da fonte e últimos atributos conhecidos |
 | `public.listing_price_history` | Primeiro preço e mudanças reais, ligados ao anúncio e ao job |
 | `public.listing_marks` | Status e nota privados por usuário e anúncio |
-| `public.saved_searches` | Critérios tipados, limites em centavos, fontes, habilitação e lista de emails para novidades |
+| `public.saved_searches` | Critérios tipados, limites em centavos, fontes, habilitação, horários diários e lista de emails para novidades |
 | `public.crawl_jobs` | Fila e execução em um registro: origem, chave idempotente, snapshot, estados e email |
 | `public.crawl_source_runs` | Resultado, quantidade e diagnóstico de cada fonte/busca em um job |
 | `private.worker_state` | Heartbeat, job atual, token de fencing e validade do lease |
+| `public.flight_searches` | Buscas compartilhadas com trechos ordenados em JSON, data inicial, fuso, revisão dos critérios e horários diários |
+| `public.flight_source_runs` | Uma linha por job, busca, fonte e escopo. Zero identifica o bilhete completo e 1–4 identificam trechos avulsos |
+| `public.flight_price_observations` | Menor preço em centavos de BRL por serviço em cada coleta, inclusive quando o valor se repete, com os segmentos e horários observados |
+
+O worker usa `poll_search_schedules` quando os dois agendamentos estão ativos.
+A função ordena os horários devidos de imóveis e voos e usa `search_ids` e
+`scheduled_at` para detectar repetições por busca. `schedule_times` guarda os
+horários no fuso de Brasília e aceita uma lista vazia para buscas manuais.
+O worker também usa `poll_flight_schedule` para registrar a disponibilidade de
+voos quando roda os agendamentos separadamente,
+`reserve_flight_request` para contabilizar tentativas no mês UTC e
+`save_flight_result` para gravar o resultado e suas cotações na mesma transação.
+O lease e o snapshot protegem as gravações. Usuários autenticados podem consultar
+`flight_status`, solicitar uma busca com `enqueue_flight` e editar as buscas.
+O banco mantém as observações das versões anteriores sem expiração automática.
 
 Um anúncio representa uma publicação, não um imóvel físico deduplicado entre portais. `(source, source_listing_id)` é único quando há identificador confiável; a URL canônica também é única. Relacionamentos usam o UUID interno. A aplicação conserva URLs nas rotas de detalhe para permitir links diretos.
 
@@ -43,7 +58,7 @@ Ausência numa busca não confirma remoção. 403, timeout e falha de parser pre
 
 ## Acesso e desenvolvimento
 
-As seis tabelas públicas usam RLS. Cada conta autenticada pode consultar anúncios, histórico e execuções, criar e editar as buscas compartilhadas e solicitar coletas. As buscas incluem os emails de notificação. Status e notas são restritos ao usuário que os gravou. O worker usa credencial de servidor para as operações da fila e a gravação de dados coletados.
+As tabelas públicas usam RLS. Cada conta autenticada pode consultar anúncios, voos, histórico e execuções, criar e editar as buscas compartilhadas e solicitar coletas. As buscas de imóveis incluem os emails de notificação. Status e notas são restritos ao usuário que os gravou. O worker usa credencial de servidor para as operações da fila e a gravação de dados coletados.
 
 ```sh
 rtk supabase db reset --local --no-seed --workdir backend

@@ -1,7 +1,7 @@
 import { logger, withLogContext } from '../../platform/logger.ts';
 import type {
   CrawlJob,
-  Dependencies,
+  PropertyDependencies,
   ValidationResult,
   ValidationSummary,
 } from '../ports.ts';
@@ -24,7 +24,7 @@ const defaultParams = {
 
 export async function validateProperties(
   run: CrawlJob,
-  deps: Dependencies,
+  deps: PropertyDependencies,
   signal: AbortSignal,
 ): Promise<ValidationSummary> {
   const maxUnknownPercent = deps.validationMaxUnknownPercent ??

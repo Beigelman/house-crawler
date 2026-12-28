@@ -2,15 +2,8 @@ import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { Brand } from '../components/Brand';
 import { Icon } from '../components/Icon';
-import { CollectButton } from '../features/runs/CollectButton';
 import { signOut } from '../features/auth/auth.api';
-
-const navigation = [
-  ['/', 'Visão geral', 'dashboard'],
-  ['/imoveis', 'Imóveis', 'home'],
-  ['/buscas', 'Buscas salvas', 'search'],
-  ['/execucoes', 'Execuções', 'history'],
-] as const;
+import { navigation } from './navigation';
 
 export function AppLayout({ children }: { children: ReactNode }) {
   return (
@@ -34,7 +27,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <Icon name='pin' /> Brasília, DF
           </span>
           <div className='header-actions'>
-            <CollectButton />
             <button
               type='button'
               className='quiet'

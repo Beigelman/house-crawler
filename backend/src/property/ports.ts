@@ -1,16 +1,7 @@
 import type { SavedSearch, ScrapedListing } from '../../../shared/property.ts';
 
 export type JobKind = 'collect' | 'validate';
-export type CommandKind = JobKind | 'worker';
-export type JobState = 'succeeded' | 'partial' | 'failed';
 export type EmailState = 'not_needed' | 'sent' | 'failed';
-
-export type JobResult = {
-  job_id: string | null;
-  state: JobState | 'idle' | 'busy';
-  summary: string;
-  validation?: ValidationSummary;
-};
 
 export type InconclusiveReason =
   | 'missing_title'
@@ -52,11 +43,7 @@ export type CrawlJob = {
   searches: SavedSearch[];
 };
 
-export interface Store {
-  activeJobId?(): Promise<string | null>;
-  schedule?(): Promise<{ outcome: string; scheduled_at?: string }>;
-  claim(kind: CommandKind): Promise<CrawlJob | null>;
-  renew(run: CrawlJob): Promise<unknown>;
+export interface PropertyStore {
   save(
     run: CrawlJob,
     items: ScrapedListing[],
@@ -77,14 +64,7 @@ export interface Store {
     url: string,
     result: ValidationResult,
   ): Promise<unknown>;
-  finish(
-    run: CrawlJob,
-    state: JobState,
-    email: EmailState,
-    error?: string,
-  ): Promise<unknown>;
   listings(): Promise<ScrapedListing[]>;
-  heartbeat(): Promise<unknown>;
 }
 
 export interface Provider {
@@ -94,11 +74,10 @@ export interface Provider {
   verify(url: string): Promise<ValidationResult>;
 }
 
-export type Dependencies = {
-  schedule?: Store['schedule'];
+export type PropertyDependencies = {
   sleep?: (ms: number) => Promise<void>;
   validationMaxUnknownPercent?: number;
-  store: Store;
+  store: PropertyStore;
   providers: (
     id: string,
     params: SavedSearch['params'],

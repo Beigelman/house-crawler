@@ -1,17 +1,19 @@
 import { logger, withLogContext } from '../../platform/logger.ts';
-import type { CrawlJob, Dependencies, EmailState } from '../ports.ts';
+import type { EmailState, PropertyDependencies } from '../ports.ts';
 import type { ScrapedListing } from '../../../../shared/property.ts';
 
 export async function notifyNewProperties(
-  run: CrawlJob,
   notifications: ReadonlyMap<string, ScrapedListing[]>,
-  deps: Dependencies,
+  deps: {
+    sendEmail: PropertyDependencies['sendEmail'];
+    renewLease: () => Promise<unknown>;
+  },
   signal: AbortSignal,
 ): Promise<EmailState> {
   let failed = false;
   for (const [recipient, items] of notifications) {
     signal.throwIfAborted();
-    await deps.store.renew(run);
+    await deps.renewLease();
     signal.throwIfAborted();
     await withLogContext({
       stage: 'notification',

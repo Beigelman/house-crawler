@@ -1,9 +1,9 @@
-# Casa Radar / House Crawler
+# Find My
 
-Radar pessoal de imóveis em Brasília. Coleta anúncios de DF Imóveis e Wimoveis,
-armazena observações e histórico no Supabase e envia novidades por email.
-A interface permite filtrar imóveis, guardar notas e favoritos, editar buscas e
-acompanhar execuções.
+Painel pessoal para encontrar imóveis em Brasília e acompanhar preços de voos.
+A interface reúne anúncios, cotações, buscas salvas e histórico de coletas.
+O monitor de imóveis coleta anúncios de DF Imóveis e Wimoveis, guarda o histórico
+no Supabase e envia novidades por email.
 
 ## Organização
 
@@ -59,6 +59,25 @@ Configure `frontend/.env.local` com a URL e a chave pública do ambiente de
 desenvolvimento, seguindo `frontend/.env.example`. A interface usa a porta 5173;
 os testes usam 5174. O login exige a conta configurada como proprietária.
 
+## Worker local
+
+Na raiz do repositório, use o comando local para testar com a mesma instância
+Supabase da interface de desenvolvimento.
+
+```sh
+rtk supabase start --workdir backend
+rtk supabase migration up --local --workdir backend
+rtk deno task --config backend/deno.json worker:local
+```
+
+O comando lê a URL e a chave da CLI local, exige `127.0.0.1`, ignora
+`backend/.env` e desativa agendamentos e envio de emails. O worker processa
+pedidos manuais da fila local. As consultas aos portais são reais. Para
+consultar voos com uma chave autorizada, defina `SERPAPI_KEY` em
+`backend/.env.local` e reinicie o comando. As chamadas consomem a cota do
+fornecedor. Sem a chave, apenas imóveis são processados. A tarefa `worker`
+normal usa `backend/.env`, que pode apontar para uma instância remota.
+
 ## Coletor
 
 Copie `backend/.env.example` para `backend/.env` e preencha as credenciais do ambiente escolhido.
@@ -80,11 +99,48 @@ rtk deno task --config backend/deno.json validate   # Verificação dos anúncio
 rtk deno task --config backend/deno.json worker     # Fila manual e agendamento persistente
 ```
 
-O worker verifica a fila ao iniciar e a cada 1 hora após cada ciclo e agenda coletas às 06:00, 14:00 e
-22:00 em `America/Sao_Paulo`. `WORKER_SCHEDULE_ENABLED=false` desabilita o
-agendamento interno. Todos os comandos compartilham o mesmo lease no banco.
+O worker verifica a fila ao iniciar e 30 segundos após cada ciclo. Em
+**Buscas salvas**, edite uma busca de imóveis ou voos e escolha os horários em
+**Agendamento**. Os horários são diários e usam o fuso de Brasília. O padrão é
+06:00, 14:00 e 22:00 para imóveis e 10:00 e 20:00 para voos. Escolha
+**Somente manual** para uma busca individual ou defina
+`WORKER_SCHEDULE_ENABLED=false` para desativar todo o agendamento interno.
+Todos os comandos compartilham o mesmo lease no banco.
 404/410 confirmam remoção; bloqueios e falhas de rede preservam o último estado
 conhecido. Uma falha de email fica registrada separadamente da coleta.
+
+## Voos
+
+Em **Buscas salvas**, clique em **Nova busca** e escolha **Voos** para salvar de
+um a quatro trechos. Acompanhe as cotações e o histórico na página **Voos**.
+As datas e os resultados são compartilhados com todas as contas autenticadas.
+O piloto consulta Google Flights via SerpApi. A opção TAP filtra os números de
+voo TP, inclusive em viagens com várias cidades. A conexão direta à TAP depende
+de aprovação.
+
+1. Aplique as migrations antes de atualizar a interface e o worker. Pare versões
+   antigas do worker antes de ativar a fila de voos.
+2. Confirme a permissão de consulta e armazenamento do histórico com o fornecedor.
+   Configure `SERPAPI_KEY` no `backend/.env` e reinicie o worker. Para solicitar
+   uma coleta manual, clique em **Consultar voos** na página **Voos**.
+3. Os horários de coleta de cada voo são configuráveis em **Buscas salvas**.
+   Use `FLIGHT_SCHEDULE_ENABLED=false` para manter apenas coletas manuais ou
+   `FLIGHT_ENABLED=false` para desativar o coletor de voos. Sem chave ou com
+   limites inválidos, o coletor de voos fica desligado. Ao retornar após uma
+   interrupção, o worker recupera apenas o último horário devido de cada busca.
+
+Cada coleta usa até uma chamada por trecho para cotar a viagem completa. O
+worker segue uma combinação de voos por viagem e armazena o menor preço
+observado por serviço.
+Os limites padrão são 20 tentativas por execução (`FLIGHT_RUN_LIMIT`) e 250
+por mês civil UTC (`FLIGHT_MONTHLY_LIMIT`), inclusive tentativas com falha.
+Uma viagem com três trechos pode exigir 186 chamadas em 31 dias. Ajuste o
+limite ao plano contratado e ao uso da mesma chave fora do worker.
+
+O gráfico mostra o preço da viagem nas últimas 62 coletas da versão atual de
+cada busca. Uma lacuna indica ausência de oferta ou falha. Os horários de
+partida e chegada são locais.
+Consulte o [plano e a pesquisa de fornecedores](docs/flight-search-plan.md).
 
 ## Verificação local
 

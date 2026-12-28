@@ -1,6 +1,8 @@
 import { useId, useState } from 'react';
 import type { SavedSearch } from '../../../../shared/property.ts';
+import { propertyScheduleTimes } from '../../../../shared/schedule.ts';
 import { saveProfile } from './searches.api';
+import { ScheduleFields } from './ScheduleFields';
 
 const numericFields = [
   ['numberOfSuites', 'Suítes mínimas'],
@@ -16,24 +18,35 @@ const amenityFields = [['hasElevator', 'Exigir elevador'], [
 ]] as const;
 
 export function SearchProfileForm(
-  { initial, saved }: { initial: SavedSearch; saved: () => void },
+  { initial, close, titleId, pending, setPending }: {
+    initial: SavedSearch;
+    close: (saved: boolean) => void;
+    titleId: string;
+    pending: boolean;
+    setPending: (pending: boolean) => void;
+  },
 ) {
   const [profile, setProfile] = useState(initial);
   const [emailInput, setEmailInput] = useState(
     initial.notificationEmails.join(','),
   );
   const [message, setMessage] = useState('');
-  const [pending, setPending] = useState(false);
   const emailId = useId();
+  const scheduleTimes = profile.scheduleTimes ?? propertyScheduleTimes;
   const setParam = <Key extends keyof SavedSearch['params']>(
     key: Key,
     value: SavedSearch['params'][Key],
   ) => setProfile({ ...profile, params: { ...profile.params, [key]: value } });
   return (
     <form
-      className='panel profile'
+      className='profile'
       onSubmit={async (e) => {
         e.preventDefault();
+        if (pending) return;
+        if (new Set(scheduleTimes).size !== scheduleTimes.length) {
+          setMessage('Escolha horários diferentes para cada coleta.');
+          return;
+        }
         setPending(true);
         try {
           const notificationEmails = [
@@ -45,8 +58,7 @@ export function SearchProfileForm(
           ];
           setEmailInput(notificationEmails.join(','));
           await saveProfile({ ...profile, notificationEmails });
-          setMessage('Busca salva');
-          saved();
+          close(true);
         } catch {
           setMessage(
             'Não foi possível salvar. Confira os campos e os limites.',
@@ -57,7 +69,9 @@ export function SearchProfileForm(
       }}
     >
       <div className='profile-heading'>
-        <h2>{initial.name}</h2>
+        <h2 id={titleId}>
+          {initial.name ? 'Editar busca de imóveis' : 'Nova busca de imóveis'}
+        </h2>
         <span
           className='badge'
           data-status={profile.enabled ? 'active' : undefined}
@@ -68,6 +82,7 @@ export function SearchProfileForm(
       <div className='form-grid'>
         <label>
           Nome da busca<input
+            autoFocus
             required
             maxLength={80}
             value={profile.name}
@@ -130,6 +145,10 @@ export function SearchProfileForm(
           </small>
         </div>
       </div>
+      <ScheduleFields
+        times={scheduleTimes}
+        onChange={(times) => setProfile({ ...profile, scheduleTimes: times })}
+      />
       <div className='toggles'>
         {amenityFields
           .map(([key, label]) => (
@@ -173,11 +192,10 @@ export function SearchProfileForm(
         <button type='submit' className='primary' disabled={pending}>
           {pending ? 'Salvando…' : 'Salvar busca'}
         </button>
-        {message && (
-          <span role={message === 'Busca salva' ? 'status' : 'alert'}>
-            {message}
-          </span>
-        )}
+        <button type='button' disabled={pending} onClick={() => close(false)}>
+          Cancelar
+        </button>
+        {message && <span role='alert'>{message}</span>}
       </div>
     </form>
   );

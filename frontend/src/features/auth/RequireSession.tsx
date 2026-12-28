@@ -11,7 +11,7 @@ export function RequireSession({ children }: { children: ReactNode }) {
   if (!configured) {
     return (
       <main className='state'>
-        <h1>Configure o Casa Radar</h1>
+        <h1>Configure o Find My</h1>
         <p>
           Defina a URL e a chave pública do Supabase conforme o guia de
           instalação.

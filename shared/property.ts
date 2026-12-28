@@ -45,6 +45,7 @@ export type SavedSearch = {
   name: string;
   enabled: boolean;
   notificationEmails: string[];
+  scheduleTimes?: string[];
   params: SearchParams;
   providers: string[];
 };
