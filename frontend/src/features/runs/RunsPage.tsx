@@ -75,9 +75,10 @@ export function RunsPage() {
                 </button>
                 <small>{r.id}</small>
                 <p>
-                  Fim: {date(r.finished_at)} {r.kind === 'flight_collect'
-                    ? r.error_category
-                    : ' · Email: ' + r.email_state}
+                  Fim: {date(r.finished_at)} {r.kind === 'flight_collect' &&
+                    r.error_category} {(r.kind !== 'flight_collect' ||
+                      r.email_state !== 'not_needed') &&
+                    ' · Email: ' + r.email_state}
                 </p>
                 {r.flight_source_runs.map((s: FlightResult) => (
                   <div className='source-row' key={s.id}>

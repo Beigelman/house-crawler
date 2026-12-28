@@ -4,6 +4,7 @@ import { flightScheduleTimes } from '../../../shared/schedule.ts';
 export const trip: FlightSearch = {
   id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   name: 'Itália',
+  notification_emails: [],
   revision: 1,
   schedule_times: flightScheduleTimes,
   enabled: true,

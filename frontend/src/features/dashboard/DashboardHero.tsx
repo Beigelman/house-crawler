@@ -1,19 +1,25 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../../components/Icon';
+import houseImage from './images/overview-house.jpg';
+import flightImage from './images/overview-flight.jpg';
+import hotelImage from './images/overview-hotel.jpg';
 
 const categories = [
   {
     label: 'Imóveis',
     subject: 'house',
+    image: houseImage,
     icon: 'home',
-    description: 'Encontre imóveis em Brasília e acompanhe os anúncios da sua seleção.',
+    description:
+      'Encontre imóveis em Brasília e acompanhe os anúncios da sua seleção.',
     to: '/imoveis',
     action: 'Explorar imóveis',
   },
   {
     label: 'Voos',
     subject: 'flight',
+    image: flightImage,
     icon: 'plane',
     description: 'Acompanhe suas rotas e compare os preços ao longo do tempo.',
     to: '/voos',
@@ -22,6 +28,7 @@ const categories = [
   {
     label: 'Hotéis',
     subject: 'hotel',
+    image: hotelImage,
     icon: 'bed',
     description: 'A busca de hotéis está a caminho.',
   },
@@ -35,7 +42,11 @@ export function DashboardHero() {
   return (
     <section className='discovery-hero' aria-labelledby='discovery-title'>
       <div className='discovery-content'>
-        <div className='discovery-switcher' role='group' aria-label='Tipo de busca'>
+        <div
+          className='discovery-switcher'
+          role='group'
+          aria-label='Tipo de busca'
+        >
           {categories.map((option) => (
             <button
               key={option.subject}
@@ -65,7 +76,7 @@ export function DashboardHero() {
       </div>
       <div className='discovery-image'>
         <img
-          src={`/assets/find-my-${category.subject}.avif`}
+          src={category.image}
           alt=''
           width='1440'
           height='960'

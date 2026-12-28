@@ -1,5 +1,5 @@
 import { getSupabaseClient } from '../platform/supabase-client.ts';
-import type { FlightDependencies } from './ports.ts';
+import type { FlightDependencies, PriceChange } from './ports.ts';
 import { googleFlights, serpRequest } from './providers/google-flights.ts';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -41,6 +41,11 @@ export function flightDependencies(config: {
         p_quotes: result.quotes,
       });
     },
+    priceChanges: async (job) =>
+      await call('flight_price_changes', {
+        p_job: job.job_id,
+        p_token: job.token,
+      }) as PriceChange[],
   };
 }
 

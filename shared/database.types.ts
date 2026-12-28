@@ -176,6 +176,7 @@ export type Database = {
           'id': string;
           'legs': NonNullable<Json>;
           'name': string;
+          'notification_emails': (string)[];
           'origin_zone': string;
           'revision': number;
           'schedule_since': string;
@@ -191,6 +192,7 @@ export type Database = {
           'id'?: string;
           'legs': NonNullable<Json>;
           'name': string;
+          'notification_emails'?: (string)[];
           'origin_zone'?: string;
           'revision'?: number;
           'schedule_since'?: string;
@@ -205,6 +207,7 @@ export type Database = {
           'id'?: string;
           'legs'?: NonNullable<Json>;
           'name'?: string;
+          'notification_emails'?: (string)[];
           'origin_zone'?: string;
           'revision'?: number;
           'schedule_since'?: string;
@@ -561,6 +564,10 @@ export type Database = {
           'p_token': number;
         };
         Returns: undefined;
+      };
+      'flight_price_changes': {
+        Args: { 'p_job': string; 'p_token': number };
+        Returns: Json;
       };
       'flight_status': { Args: Record<PropertyKey, never>; Returns: string };
       'poll_flight_schedule': {

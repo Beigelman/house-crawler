@@ -15,6 +15,7 @@ export function newFlight(): FlightSearch {
   return {
     id: crypto.randomUUID(),
     name: '',
+    notification_emails: [],
     enabled: true,
     revision: 0,
     schedule_times: flightScheduleTimes,
@@ -37,6 +38,9 @@ export function FlightForm(
   },
 ) {
   const [form, set] = useState(initial);
+  const [emailInput, setEmailInput] = useState(
+    initial.notification_emails?.join(', ') ?? '',
+  );
   const [error, setError] = useState('');
   const { legs, schedule_times: scheduleTimes } = form;
   const dailyRuns = new Set(scheduleTimes.filter(Boolean)).size;
@@ -67,7 +71,16 @@ export function FlightForm(
     ) return setError('Use apenas números de voo TP para o filtro da TAP.');
     setPending(true);
     try {
-      await saveFlight(form);
+      await saveFlight({
+        ...form,
+        notification_emails: [
+          ...new Set(
+            emailInput.split(',').map((email) => email.trim()).filter(
+              Boolean,
+            ),
+          ),
+        ],
+      });
       close(true);
     } catch {
       setError(
@@ -246,6 +259,22 @@ export function FlightForm(
           ].map((z) => <option key={z}>{z}</option>)}
         </select>
       </label>
+      <div>
+        <label>
+          Email para alertas de preço<input
+            type='email'
+            multiple
+            autoComplete='email'
+            aria-describedby={`${titleId}-price-alerts`}
+            value={emailInput}
+            onChange={(e) => setEmailInput(e.target.value)}
+          />
+        </label>
+        <small id={`${titleId}-price-alerts`}>
+          Receba um aviso quando a tarifa subir ou baixar. Separe os endereços
+          por vírgula ou deixe em branco para desativar os avisos.
+        </small>
+      </div>
       <ScheduleFields
         times={scheduleTimes}
         onChange={(times) => set({ ...form, schedule_times: times })}

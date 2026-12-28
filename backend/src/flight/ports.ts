@@ -22,12 +22,18 @@ export type Result = {
   quotes: Quote[];
 };
 
+export type PriceChange = Pick<Quote, 'segments' | 'price_cents'> & {
+  search_id: string;
+  previous_price_cents: number;
+};
+
 export interface FlightDependencies {
   poll(): Promise<unknown>;
   provider: FlightProvider;
   request(params: URLSearchParams, signal: AbortSignal): Promise<unknown>;
   reserve(job: FlightJob): Promise<boolean>;
   save(job: FlightJob, result: Result): Promise<void>;
+  priceChanges(job: FlightJob): Promise<PriceChange[]>;
   runLimit: number;
 }
 export class FlightError extends Error {

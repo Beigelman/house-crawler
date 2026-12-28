@@ -121,6 +121,9 @@ test('Flights: save a TAP multi-city trip and show only full-trip history', asyn
   await expect(page.getByRole('dialog', { name: 'Nova busca de voos' }))
     .toBeVisible();
   await page.getByLabel('Nome da busca').fill('Itália');
+  await page.getByLabel('Email para alertas de preço').fill(
+    'alerts@example.test',
+  );
   const legs = [['BSB', 'LIS', '2099-05-01'], ['LIS', 'FCO', '2099-05-05'], [
     'FCO',
     'BSB',
@@ -153,6 +156,9 @@ test('Flights: save a TAP multi-city trip and show only full-trip history', asyn
   await expect(page.getByRole('dialog', { name: 'Editar busca de voos' }))
     .toBeVisible();
   await expect(page.getByRole('group', { name: 'Trecho 3' })).toBeVisible();
+  const priceAlerts = page.getByLabel('Email para alertas de preço');
+  await expect(priceAlerts).toHaveValue('alerts@example.test');
+  await priceAlerts.fill('alerts@example.test,backup@example.test');
   await page.getByLabel('Nome da busca').fill('Itália em julho');
   await page.getByLabel('Horário 1', { exact: true }).fill('07:30');
   await page.getByRole('button', { name: 'Remover horário 2' }).click();
@@ -163,6 +169,10 @@ test('Flights: save a TAP multi-city trip and show only full-trip history', asyn
   const [profile] = await sql`select * from flight_searches`;
   expect(profile.tap_only).toBeTruthy();
   expect(profile.legs).toHaveLength(3);
+  expect(profile.notification_emails).toEqual([
+    'alerts@example.test',
+    'backup@example.test',
+  ]);
   expect(profile.schedule_times).toEqual(['07:30']);
   expect(profile.revision).toBe(1);
   const segments = legs.map(([origin, destination, date], i) => ({
@@ -361,6 +371,28 @@ test('AC14 dashboard counts source totals and latest outcome', async ({ page }) 
   await expect(page.getByText('Sem execuções')).toBeVisible();
   await expect(page.getByText('DF Imóveis')).toBeVisible();
   await expect(page.getByText('Wimoveis')).toBeVisible();
+});
+test('Overview: each search category loads its hero image', async ({ page }) => {
+  await page.goto('/');
+  const switcher = page.getByRole('group', { name: 'Tipo de busca' });
+  const image = page.locator('.discovery-image img');
+  for (
+    const [category, subject] of [
+      ['Imóveis', 'house'],
+      ['Voos', 'flight'],
+      ['Hotéis', 'hotel'],
+    ]
+  ) {
+    await switcher.getByRole('button', { name: category }).click();
+    await expect(image).toHaveAttribute(
+      'src',
+      new RegExp(`overview-${subject}.*\\.jpg$`),
+    );
+    await expect.poll(() =>
+      image.evaluate((img) => (img as HTMLImageElement).naturalWidth)
+    )
+      .toBeGreaterThan(0);
+  }
 });
 test('Overview: flight summaries use the latest whole-trip price and show the collector mode', async ({ page }) => {
   const legs = [

@@ -63,6 +63,13 @@ Deno.test('flight slots, access and concurrent scheduling share property queue',
   };
   assert.equal((await rpc('save_flight_result', save, jwt)).status, 403);
   assert.equal(
+    (await rpc('flight_price_changes', {
+      p_job: job.job_id,
+      p_token: job.token,
+    }, jwt)).status,
+    403,
+  );
+  assert.equal(
     (await rpc('save_flight_result', { ...save, p_leg: 5 })).status,
     400,
   );
@@ -122,5 +129,132 @@ Deno.test('manual and scheduled jobs preserve unchanged prices and enforce month
     ].error_category,
     'budget',
   );
+});
+
+Deno.test('flight alerts compare the last matching fare and keep delivery failures separate', async () => {
+  await local.reset();
+  const [leg] = trip.legs;
+  const recipient = 'flight-alerts@example.test';
+  const search = {
+    ...trip,
+    name: 'Itália <2027>',
+    legs: [leg],
+    notification_emails: [recipient],
+    schedule_since: '-infinity',
+  };
+  await sql`insert into flight_searches ${sql(search)}`;
+  const flights = flightDependencies(config, admin);
+  const jwt = await local.token();
+  const emails: {
+    to: string[];
+    subject: string;
+    html: string;
+    text: string;
+  }[] = [];
+  const apiKey = Deno.env.get('RESEND_API_KEY');
+  const fetch = globalThis.fetch;
+  let deliveryFails = false;
+  Deno.env.set('RESEND_API_KEY', 're_local-flight-alert-test');
+  globalThis.fetch = async (input, init) => {
+    if (String(input) !== 'https://api.resend.com/emails') {
+      return await fetch(input, init);
+    }
+    emails.push(JSON.parse(String(init?.body)));
+    return deliveryFails
+      ? Response.json({ name: 'validation_error', message: 'Rejected' }, {
+        status: 422,
+      })
+      : Response.json({ id: 'local-flight-alert' });
+  };
+  async function run(
+    response: unknown,
+    expectedState: string,
+    emailState: string,
+    scheduled = false,
+  ) {
+    flights.request = () => Promise.resolve(response);
+    if (scheduled) {
+      assert.equal(
+        (await flights.poll() as { outcome: string }).outcome,
+        'accepted',
+      );
+    } else {
+      await sql`update crawl_jobs set created_at = now() - interval '2 minutes'`;
+      assert.equal(
+        (await rpc('enqueue_flight', {
+          p_search: trip.id,
+          p_key: crypto.randomUUID(),
+        }, jwt)).body,
+        'accepted',
+      );
+    }
+    const result = await executeRun('worker', {
+      flights,
+      store: workerStore(admin),
+      providers: () => {
+        throw Error('house provider');
+      },
+      sendEmail: () => {
+        throw Error('property notification');
+      },
+    });
+    assert.equal(result.state, expectedState);
+    const [job] =
+      await sql`select email_state from crawl_jobs where id = ${result
+        .job_id!}`;
+    assert.equal(job.email_state, emailState);
+  }
+  const offers = (first: number, second: number) => ({
+    best_flights: [option(leg, first, 'TP 11'), option(leg, second, 'TP 12')],
+  });
+  try {
+    await run(offers(1250, 2250), 'succeeded', 'not_needed', true);
+    await run(offers(1250, 2250), 'succeeded', 'not_needed');
+    await run({ best_flights: [] }, 'succeeded', 'not_needed');
+    await run({}, 'failed', 'not_needed');
+    assert.equal(emails.length, 0);
+
+    await run(
+      {
+        best_flights: [
+          ...offers(1350, 2050).best_flights,
+          option(leg, 800, 'TP 13'),
+        ],
+      },
+      'succeeded',
+      'sent',
+    );
+    assert.equal(emails.length, 2);
+    const [increase, decrease] = emails;
+    assert.deepEqual(increase.to, [recipient]);
+    assert.deepEqual(decrease.to, [recipient]);
+    assert.match(increase.subject, /Aumento/);
+    assert.match(
+      increase.text,
+      /Preço anterior: R\$\s1\.250,00\nPreço atual: R\$\s1\.350,00/,
+    );
+    assert.match(increase.html, /Itália &lt;2027&gt;/);
+    assert.match(increase.html, /TP11 · BSB → LIS/);
+    assert.match(decrease.subject, /Queda/);
+    assert.match(
+      decrease.text,
+      /Preço anterior: R\$\s2\.250,00\nPreço atual: R\$\s2\.050,00/,
+    );
+    assert.match(decrease.html, /TP12 · BSB → LIS/);
+    assert(!emails.some(({ text }) => text.includes('TP13')));
+
+    await run(offers(1350, 2050), 'succeeded', 'not_needed');
+    deliveryFails = true;
+    await run(offers(1500, 2050), 'succeeded', 'failed');
+    await sql`update flight_searches set adults = 2 where id = ${trip.id}`;
+    await run(offers(2000, 2500), 'succeeded', 'not_needed');
+    await sql`update flight_searches set notification_emails = '{}' where id = ${trip.id}`;
+    await run(offers(2100, 2500), 'succeeded', 'not_needed');
+    assert.equal(emails.length, 3);
+  } finally {
+    globalThis.fetch = fetch;
+    if (apiKey === undefined) Deno.env.delete('RESEND_API_KEY');
+    else Deno.env.set('RESEND_API_KEY', apiKey);
+  }
 });
 globalThis.addEventListener('unload', () => void sql.end());

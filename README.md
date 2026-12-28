@@ -132,6 +132,14 @@ de aprovação.
 Cada coleta usa até uma chamada por trecho para cotar a viagem completa. O
 worker segue uma combinação de voos por viagem e armazena o menor preço
 observado por serviço.
+
+Para receber avisos, preencha **Email para alertas de preço** na busca de voos
+e configure `RESEND_API_KEY` e `FROM_EMAIL` no worker. Coletas manuais e
+agendadas comparam a tarifa de cada itinerário com a última cotação disponível
+para os mesmos critérios. As subidas e quedas são enviadas em emails separados,
+com o preço anterior e o atual. A primeira cotação de cada itinerário registra
+o preço de referência. Deixe o campo vazio para desativar os avisos.
+
 Os limites padrão são 20 tentativas por execução (`FLIGHT_RUN_LIMIT`) e 250
 por mês civil UTC (`FLIGHT_MONTHLY_LIMIT`), inclusive tentativas com falha.
 Uma viagem com três trechos pode exigir 186 chamadas em 31 dias. Ajuste o

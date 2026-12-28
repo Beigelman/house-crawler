@@ -34,6 +34,7 @@ Deno.test('Google multi-city follows selection tokens and only uses final price'
       results.push(result);
       return Promise.resolve();
     },
+    priceChanges: () => Promise.resolve([]),
   }, new AbortController().signal);
   assert.equal(summary.successes, 2);
   assert.equal(summary.failures, 0);
@@ -145,6 +146,7 @@ Deno.test('billing caps and credentials stop further calls, no token leakage', a
         rows.push(result);
         return Promise.resolve();
       },
+      priceChanges: () => Promise.resolve([]),
     }, new AbortController().signal);
     assert.equal(summary.failures, 3);
     assert.equal(sent, status === 500 ? 2 : 1);

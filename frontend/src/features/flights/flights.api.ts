@@ -27,6 +27,7 @@ export async function saveFlight(profile: FlightSearch) {
     first_departure: profile.legs[0].date,
     legs: profile.legs,
     name: profile.name.trim(),
+    notification_emails: profile.notification_emails,
     origin_zone: profile.origin_zone,
     schedule_times: profile.schedule_times.slice().sort(),
     tap_only: profile.tap_only,

@@ -6,6 +6,7 @@ import { validateProperties } from '../property/application/validate-properties.
 import { notifyNewProperties } from '../property/application/notify-new-properties.ts';
 import type { EmailState } from '../property/ports.ts';
 import { collectFlights } from '../flight/collect.ts';
+import { notifyFlightPriceChanges } from '../flight/notifications/notify-price-changes.ts';
 
 export async function executeRun(
   kind: CommandKind,
@@ -58,10 +59,14 @@ export async function executeRun(
             : await collectProperties(run, deps, controller.signal);
           const validation = 'health' in result ? result : null;
           const { successes, failures } = result;
-          if (
-            run.kind !== 'flight_collect' && 'notifications' in result &&
-            result.notifications
-          ) {
+          if (run.kind === 'flight_collect' && deps.flights && successes) {
+            email = await notifyFlightPriceChanges(
+              run,
+              deps.flights,
+              () => deps.store.renew(run),
+              controller.signal,
+            );
+          } else if ('notifications' in result && result.notifications) {
             email = await notifyNewProperties(
               result.notifications,
               {
